@@ -27,8 +27,8 @@
 <div data-suisou-layout="stack" class="summary">
   <div data-suisou-layout="row wrap">
     <p data-suisou-text="fs-20 fw-700 break" class="title">{box.title}</p>
-    <span data-suisou-item="tag" data-suisou={box.isOpen ? "success" : undefined}>
-      {box.isOpen ? "受付中" : "受付停止"}
+    <span data-suisou-item="tag" data-suisou={box.isOpen && ownerRegistered ? "success" : undefined}>
+      {!box.isOpen ? "受付停止" : ownerRegistered ? "受付中" : "受付休止中"}
     </span>
   </div>
   {#if box.description}
@@ -40,8 +40,8 @@
 {#snippet sendArea()}
   {#if !ownerRegistered}
     <div data-suisou-layout="stack center" data-suisou-text="center">
-      <p data-suisou-text="fs-14 fw-700">このユーザーはMadoに登録されていません</p>
-      <p data-suisou-text="fs-12" data-suisou="note">声を送るには、オーナーがMadoにログインしている必要があります。</p>
+      <p data-suisou-text="fs-14 fw-700">この窓は今、声を受け取れません</p>
+      <p data-suisou-text="fs-12" data-suisou="note">オーナーがMadoにログインし直すまでお待ちください。</p>
     </div>
   {:else if !box.isOpen}
     <div data-suisou-layout="stack center" data-suisou-text="center">
