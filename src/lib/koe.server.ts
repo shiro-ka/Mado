@@ -93,7 +93,6 @@ export async function sendKoe(
   const delivered = await deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body });
   if (!delivered) return refuse(500, "声の送信に失敗しました");
 
-  ctx.waitUntil(store.pruneLimits());
   ctx.waitUntil(notifyNewKoe(env, store, { ownerDid, boxTitle: box.title, body }));
   return { ok: true, value: delivered };
 }
@@ -139,7 +138,7 @@ export async function answerKoe(
     : null;
   const result = await writeAnswer({ sessionFetch: ownerFetch, ownerDid: owner.did, koeUri: input.koeUri, body: input.body });
   if (!result) return refuse(500, "返信の投稿に失敗しました");
-  await store.markHandled(owner.did, rkey);
+  await store.markHandled(owner.did, rkey).catch((err) => console.error("[answerKoe] markHandled failed", err));
 
   if (!boxPromise) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
 

@@ -44,6 +44,7 @@ export const GET: RequestHandler = async ({ request, platform }) => {
   }
 
   const store = new CloudflareStore(env);
+  await store.pruneLimits();
   const devices = await store.listDeviceSessions();
 
   const results = await Promise.allSettled(
