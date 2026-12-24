@@ -49,7 +49,7 @@
   </div>
 {/snippet}
 
-<div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined}>
+<div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined} inert={loading}>
   <div data-suisou="bd-bottom py-1 px-2" data-suisou-layout="row between">
     <span data-suisou-layout="row gap-1 grow" class="who">
       {@render circle(item.ownerAvatar, "small")}

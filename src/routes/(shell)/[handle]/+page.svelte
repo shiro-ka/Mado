@@ -40,7 +40,7 @@
 
 {#snippet profileCard(profile: { handle?: string; displayName?: string; avatar?: string; description?: string } | null, loading = false)}
   {@const displayName = profile?.displayName ?? `@${profile?.handle ?? data.cleanHandle}`}
-  <div data-suisou-tray data-suisou-item="media" aria-busy={loading || undefined}>
+  <div data-suisou-tray data-suisou-item="media" aria-busy={loading || undefined} inert={loading}>
     {#if profile?.avatar}
       <img
         data-suisou-item="circle large media-figure"

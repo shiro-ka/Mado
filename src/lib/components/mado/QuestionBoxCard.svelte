@@ -19,7 +19,7 @@
   const href = $derived(boxPath(ownerHandle, box.slug));
 </script>
 
-<a href={loading ? undefined : href} data-suisou-tray="link" data-suisou-layout="stack" class="link" aria-busy={loading || undefined}>
+<a {href} data-suisou-tray="link" data-suisou-layout="stack" class="link" aria-busy={loading || undefined} inert={loading}>
   <div data-suisou-item="media">
     <div data-suisou-item="media-figure" class="glyph">
       <MessageCircle data-suisou-text="fs-20" data-suisou="accent" />

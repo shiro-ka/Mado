@@ -60,7 +60,7 @@
   }
 </script>
 
-<div data-suisou-tray="link" data-suisou-layout="stack gap-0" class="card" aria-busy={loading || undefined}>
+<div data-suisou-tray="link" data-suisou-layout="stack gap-0" class="card" aria-busy={loading || undefined} inert={loading}>
   {#if showBoxTitle && question.boxTitle}
     <span data-suisou-tray="bleed" data-suisou="bd-bottom py-1 px-2 note" data-suisou-text="fs-12 clamp-1">{question.boxTitle}</span>
   {/if}

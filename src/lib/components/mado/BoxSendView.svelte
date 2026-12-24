@@ -75,7 +75,7 @@
 {/snippet}
 
 {#if embedded}
-  <div data-suisou-tray data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined}>
+  <div data-suisou-tray data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined} inert={loading}>
     {@render summary()}
     <div data-suisou="bd-top p-4">
       {@render sendArea()}
