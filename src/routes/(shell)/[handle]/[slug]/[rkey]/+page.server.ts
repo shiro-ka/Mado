@@ -8,7 +8,7 @@ import type { Question, QuestionBox } from "$lib/../types/index.js";
 export const load: PageServerLoad = async ({ params, locals, url, platform }) => {
   const session = await locals.getSession();
   const { handle: cleanHandle, did: ownerDid } = await requireOwner(params.handle, session);
-  const store = locals.store!;
+  const store = locals.store;
   const koeUri = koeUriOf(ownerDid, params.rkey);
   const isOwner = session?.did === ownerDid;
 

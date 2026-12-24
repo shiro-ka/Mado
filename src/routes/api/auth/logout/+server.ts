@@ -6,7 +6,7 @@ import { appOrigin } from "$lib/api.server.js";
 export const POST: RequestHandler = async ({ request, cookies, platform, locals }) => {
   const env = platform!.env;
   const appUrl = appOrigin(env);
-  const store = locals.store!;
+  const store = locals.store;
 
   const origin = request.headers.get("origin");
   if (origin && origin !== appUrl) {

@@ -11,7 +11,7 @@ export const load: LayoutServerLoad = async ({ cookies, platform, locals }) => {
   const env = platform?.env;
   if (!env) return { session: null, accounts: [], officialHandle: null };
 
-  const store = locals.store!;
+  const store = locals.store;
   const entry = await locals.getSessionEntry();
   const current = entry ? { ...entry, session: finishReplacedSessions(cookies, env, store, entry, platform?.ctx) } : null;
   const session = current ? await renewSession(cookies, env, store, current) : null;

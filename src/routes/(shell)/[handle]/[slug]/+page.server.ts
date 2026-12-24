@@ -6,7 +6,7 @@ import { requireOwner, requireBox } from "$lib/owner.server.js";
 export const load: PageServerLoad = async ({ params, locals, url }) => {
   const session = await locals.getSession();
   const { handle: cleanHandle, did } = await requireOwner(params.handle, session);
-  const store = locals.store!;
+  const store = locals.store;
 
   const isOwner = session?.did === did;
   const [box, ownerProfile, card, ownerRegistered] = await Promise.all([

@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 
   const [ownerProfile, overrideRkey, boxes] = await Promise.all([
     getProfile(did),
-    locals.store!.getMainBoxRkey(did),
+    locals.store.getMainBoxRkey(did),
     listBoxes(did),
   ]);
   const box = boxes.find((b) => b.slug === params.slug);

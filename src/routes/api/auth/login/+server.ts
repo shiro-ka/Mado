@@ -20,7 +20,7 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
     if (!data) return fail(400, "ハンドルを正しく入力してください");
 
     const { handle, next, addAccount } = data;
-    const client = await createOAuthClient(env, locals.store!);
+    const client = await createOAuthClient(env, locals.store);
     const authorize = (scope: string) =>
       client.authorize(handle ?? BSKY_ENTRYWAY, {
         scope,

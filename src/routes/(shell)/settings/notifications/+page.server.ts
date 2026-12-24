@@ -9,7 +9,7 @@ export const load: PageServerLoad = async ({ platform, locals }) => {
   if (!session) throw redirect(303, "/?next=/settings/notifications");
 
   const env = platform!.env;
-  const store = locals.store!;
+  const store = locals.store;
 
   const [prefs, official] = await Promise.all([
     store.getNotificationPrefs(session.did),

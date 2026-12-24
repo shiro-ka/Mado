@@ -11,12 +11,12 @@ function byAge(a: QuestionBox, b: QuestionBox) {
   return a.createdAt.localeCompare(b.createdAt);
 }
 
-async function loadBoxes(did: string, store: CloudflareStore | null) {
-  const [boxes, saved] = await Promise.all([listBoxes(did), store?.getMainBoxRkey(did) ?? null]);
+async function loadBoxes(did: string, store: CloudflareStore) {
+  const [boxes, saved] = await Promise.all([listBoxes(did), store.getMainBoxRkey(did)]);
   return { boxes: [...boxes].sort(byAge), mainBoxRkey: resolveMainBoxRkey(boxes, saved) };
 }
 
-async function ownerDetail(did: string, store: CloudflareStore | null, profile: Profile) {
+async function ownerDetail(did: string, store: CloudflareStore, profile: Profile) {
   const [{ boxes, mainBoxRkey }, p] = await Promise.all([loadBoxes(did, store), profile]);
   const main = boxes.filter((b) => b.rkey === mainBoxRkey);
   return {
@@ -26,11 +26,11 @@ async function ownerDetail(did: string, store: CloudflareStore | null, profile: 
   };
 }
 
-async function visitorDetail(did: string, store: CloudflareStore | null, profile: Profile) {
+async function visitorDetail(did: string, store: CloudflareStore, profile: Profile) {
   const [{ boxes, mainBoxRkey }, p, ownerRegistered] = await Promise.all([
     loadBoxes(did, store),
     profile,
-    store?.ownerHasAnyDevice(did) ?? false,
+    store.ownerHasAnyDevice(did),
   ]);
   const open = boxes.filter((b) => b.isOpen);
   const box = open.find((b) => b.rkey === mainBoxRkey) ?? null;
@@ -48,7 +48,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
   const store = locals.store;
 
   const profile = getProfile(did).catch(() => null);
-  const cardVersion = store?.getCardStyle(did).then((c) => c?.updatedAt ?? null) ?? null;
+  const cardVersion = store.getCardStyle(did).then((c) => c?.updatedAt ?? null);
   const common = { cleanHandle, origin: url.origin };
 
   if (session?.did === did) {

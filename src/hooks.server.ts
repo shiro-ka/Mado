@@ -11,12 +11,12 @@ wrapGlobalFetch();
 export const handle: Handle = async ({ event, resolve }) => {
   const timing = timingEnabled(event.platform?.env);
   if (timing && event.platform) Object.assign(event.platform, { env: wrapEnv(event.platform.env) });
-  const env = event.platform?.env;
-  const store = env ? new CloudflareStore(env) : null;
+  if (!event.platform) throw new Error("platform is not available");
+  const store = new CloudflareStore(event.platform.env);
   let entry: Promise<SessionEntry | undefined> | undefined;
   event.locals.store = store;
   event.locals.getSessionEntry = () =>
-    (entry ??= store ? getSessionEntry(event.cookies, store) : Promise.resolve(undefined));
+    (entry ??= getSessionEntry(event.cookies, store));
   event.locals.getSession = () => event.locals.getSessionEntry().then((e) => e?.session);
   const colo = (event.platform?.cf as { colo?: string } | undefined)?.colo;
   const run = () => withRequestScope(colo, async () => resolve(event));

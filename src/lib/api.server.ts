@@ -30,7 +30,7 @@ export async function withSession<E extends RequestEvent>(
   const session = await event.locals.getSession();
   if (!session) return fail(401, "ログインが必要です");
   try {
-    return await handler({ event, env: event.platform!.env, store: event.locals.store!, session });
+    return await handler({ event, env: event.platform!.env, store: event.locals.store, session });
   } catch (err) {
     console.error(`[${event.request.method} ${event.url.pathname}]`, err);
     return fail(500, "サーバーでエラーが起きました");

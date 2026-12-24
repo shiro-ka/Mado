@@ -1,7 +1,7 @@
 declare global {
   namespace App {
     interface Locals {
-      store: import("$lib/store.js").CloudflareStore | null;
+      store: import("$lib/store.js").CloudflareStore;
       getSessionEntry(): Promise<import("$lib/store.js").SessionEntry | undefined>;
       getSession(): Promise<import("$lib/store.js").AppSession | undefined>;
     }
