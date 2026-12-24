@@ -147,7 +147,7 @@
           </div>
           <div data-suisou-layout="stack gap-3" class="items">
             {#each detail.subBoxes as box}
-              <QuestionBoxCard {box} ownerHandle={detail.profile?.handle ?? data.cleanHandle} />
+              <QuestionBoxCard {box} ownerHandle={detail.profile?.handle ?? data.cleanHandle} reachable={detail.ownerRegistered} />
             {/each}
           </div>
         </div>

@@ -3,6 +3,7 @@
   import OwnerLine from "$lib/components/mado/OwnerLine.svelte";
   import SendQuestionForm from "$lib/components/mado/SendQuestionForm.svelte";
   import LoginButton from "$lib/components/shell/LoginButton.svelte";
+  import { boxStatus } from "$lib/boxStatus.js";
   import type { QuestionBox } from "$lib/../types/index.js";
 
   interface OwnerProfile {
@@ -21,15 +22,15 @@
   }
 
   let { box, ownerProfile, cleanHandle, ownerRegistered, session, embedded = false }: Props = $props();
+
+  const status = $derived(boxStatus(box, ownerRegistered));
 </script>
 
 {#snippet summary()}
 <div data-suisou-layout="stack" class="summary">
   <div data-suisou-layout="row wrap">
     <p data-suisou-text="fs-20 fw-700 break" class="title">{box.title}</p>
-    <span data-suisou-item="tag" data-suisou={box.isOpen && ownerRegistered ? "success" : undefined}>
-      {!box.isOpen ? "受付停止" : ownerRegistered ? "受付中" : "受付休止中"}
-    </span>
+    <span data-suisou-item="tag" data-suisou={status.tone}>{status.label}</span>
   </div>
   {#if box.description}
     <p data-suisou-text="fs-14 pre-line" data-suisou="note" class="doc">{box.description}</p>

@@ -1,15 +1,19 @@
 <script lang="ts">
   import { MessageCircle, ChevronRight, Pin } from "lucide-svelte";
   import { boxPath } from "$lib/urls.js";
+  import { boxStatus } from "$lib/boxStatus.js";
   import type { QuestionBox } from "$lib/../types/index.js";
 
   interface Props {
     box: QuestionBox;
     ownerHandle: string;
     isMain?: boolean;
+    reachable?: boolean;
   }
 
-  let { box, ownerHandle, isMain = false }: Props = $props();
+  let { box, ownerHandle, isMain = false, reachable = true }: Props = $props();
+
+  const status = $derived(boxStatus(box, reachable));
 
   const href = $derived(boxPath(ownerHandle, box.slug));
 </script>
@@ -37,9 +41,7 @@
         メイン
       </span>
     {/if}
-    <span data-suisou-item="tag" data-suisou={box.isOpen ? "success" : undefined}>
-      {box.isOpen ? "受付中" : "受付停止"}
-    </span>
+    <span data-suisou-item="tag" data-suisou={status.tone}>{status.label}</span>
   </div>
 </a>
 
