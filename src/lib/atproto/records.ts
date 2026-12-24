@@ -12,6 +12,7 @@ import {
   repoAgent,
   listAllRecords,
   invalidateRecords,
+  createRecord,
   xrpc,
 } from "./client.js";
 import { byteLength } from "../text.js";
@@ -164,18 +165,13 @@ export async function listAnswers(ownerDid: string, koeUri: string): Promise<Ans
   return (await getAnswersByOwner(ownerDid)).get(koeUri) ?? [];
 }
 
-async function createRecord(
+async function createAndInvalidate(
   sessionFetch: SessionFetch,
   did: string,
   collection: string,
   record: unknown,
 ): Promise<{ uri: string; cid: string }> {
-  const res = await xrpc<{ uri: string; cid: string }>({
-    sessionFetch,
-    method: "POST",
-    lexicon: "com.atproto.repo.createRecord",
-    body: { repo: did, collection, record },
-  });
+  const res = await createRecord(sessionFetch, did, collection, record);
   invalidateRecords(did, collection);
   return res;
 }
@@ -194,7 +190,7 @@ export async function writeQuestion(params: {
       box: boxUri,
       createdAt: new Date().toISOString(),
     };
-    return await createRecord(sessionFetch, ownerDid, NSID.KOE, record);
+    return await createAndInvalidate(sessionFetch, ownerDid, NSID.KOE, record);
   } catch {
     return null;
   }
@@ -214,7 +210,7 @@ export async function writeAnswer(params: {
       body,
       createdAt: new Date().toISOString(),
     };
-    return await createRecord(sessionFetch, ownerDid, NSID.ANSWER, record);
+    return await createAndInvalidate(sessionFetch, ownerDid, NSID.ANSWER, record);
   } catch {
     return null;
   }
@@ -238,7 +234,7 @@ export async function createBoxRecord(params: {
       isOpen,
       createdAt: new Date().toISOString(),
     };
-    const res = await createRecord(sessionFetch, did, NSID.BOX, record);
+    const res = await createAndInvalidate(sessionFetch, did, NSID.BOX, record);
     const rkey = rkeyOfUri(res.uri);
     return { ...res, rkey };
   } catch {

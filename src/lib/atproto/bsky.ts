@@ -1,5 +1,5 @@
 import type { SessionFetch } from "../oauth.server.js";
-import { xrpc } from "./client.js";
+import { createRecord, xrpc } from "./client.js";
 import { ogImagePath } from "../urls.js";
 import { CATCHPHRASE } from "../brand.js";
 
@@ -32,12 +32,7 @@ export async function writeFollow(params: {
       subject: subjectDid,
       createdAt: new Date().toISOString(),
     };
-    return await xrpc<{ uri: string; cid: string }>({
-      sessionFetch,
-      method: "POST",
-      lexicon: "com.atproto.repo.createRecord",
-      body: { repo: did, collection: "app.bsky.graph.follow", record },
-    });
+    return await createRecord(sessionFetch, did, "app.bsky.graph.follow", record);
   } catch {
     return null;
   }
@@ -96,16 +91,7 @@ export async function createBskyPost(params: {
   }
 
   try {
-    return await xrpc<{ uri: string; cid: string }>({
-      sessionFetch,
-      method: "POST",
-      lexicon: "com.atproto.repo.createRecord",
-      body: {
-        repo: ownerDid,
-        collection: "app.bsky.feed.post",
-        record,
-      },
-    });
+    return await createRecord(sessionFetch, ownerDid, "app.bsky.feed.post", record);
   } catch {
     return null;
   }

@@ -185,6 +185,20 @@ async function fetchPdsUrl(did: string): Promise<string | null> {
   }
 }
 
+export async function createRecord(
+  sessionFetch: SessionFetch,
+  did: string,
+  collection: string,
+  record: unknown,
+): Promise<{ uri: string; cid: string }> {
+  return xrpc<{ uri: string; cid: string }>({
+    sessionFetch,
+    method: "POST",
+    lexicon: "com.atproto.repo.createRecord",
+    body: { repo: did, collection, record },
+  });
+}
+
 export async function deleteRecord(params: {
   sessionFetch: SessionFetch;
   did: string;
