@@ -3,6 +3,7 @@
   import { Inbox } from "lucide-svelte";
   import { page } from "$app/state";
   import { untrack } from "svelte";
+  import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import QuestionCard from "$lib/components/mado/QuestionCard.svelte";
   import Skeleton from "$lib/components/ui/Skeleton.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -25,14 +26,14 @@
   ];
 
   type Handled = "replied" | "through" | "unheard";
-  let handled = $state(new Map<string, Handled>());
+  const handled = new SvelteMap<string, Handled>();
   let undoing = $state<string | null>(null);
-  let sentAnswers = $state(new Map<string, string[]>());
-  let deleted = $state(new Set<string>());
-  let blocked = $state(new Set<string>());
+  const sentAnswers = new SvelteMap<string, string[]>();
+  const deleted = new SvelteSet<string>();
+  const blocked = new SvelteSet<string>();
 
   function setHandled(rkey: string, kind: Handled) {
-    handled = new Map(handled).set(rkey, kind);
+    handled.set(rkey, kind);
   }
 
   function isHeard(q: { rkey: string; handled: boolean }) {
@@ -137,12 +138,12 @@
               sentAnswers={sentAnswers.get(question.rkey)}
               onReplied={(answerBody) => {
                 setHandled(question.rkey, "replied");
-                sentAnswers = new Map(sentAnswers).set(question.rkey, [...(sentAnswers.get(question.rkey) ?? []), answerBody]);
+                sentAnswers.set(question.rkey, [...(sentAnswers.get(question.rkey) ?? []), answerBody]);
               }}
               onThrough={() => setHandled(question.rkey, "through")}
               onUnheard={() => setHandled(question.rkey, "unheard")}
-              onBlocked={(did) => (blocked = new Set([...blocked, did]))}
-              onDeleted={() => (deleted = new Set([...deleted, question.rkey]))}
+              onBlocked={(did) => blocked.add(did)}
+              onDeleted={() => deleted.add(question.rkey)}
             />
           {/if}
         {/each}
