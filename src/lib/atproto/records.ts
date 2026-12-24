@@ -172,7 +172,7 @@ async function createAndInvalidate(
   record: unknown,
 ): Promise<{ uri: string; cid: string }> {
   const res = await createRecord(sessionFetch, did, collection, record);
-  invalidateRecords(did, collection);
+  await invalidateRecords(did, collection);
   return res;
 }
 
@@ -269,7 +269,7 @@ export async function updateBoxRecord(params: {
       lexicon: "com.atproto.repo.putRecord",
       body: { repo: did, collection: NSID.BOX, rkey, record },
     });
-    invalidateRecords(did, NSID.BOX);
+    await invalidateRecords(did, NSID.BOX);
     return true;
   } catch {
     return false;
@@ -284,8 +284,8 @@ async function deleteKoesWithAnswers(
   pick: (koe: { rkey: string; box: string }) => boolean,
   last: { collection: string; rkey: string }[] = [],
 ): Promise<string[] | null> {
-  invalidateRecords(did, NSID.KOE);
-  invalidateRecords(did, NSID.ANSWER);
+  await invalidateRecords(did, NSID.KOE);
+  await invalidateRecords(did, NSID.ANSWER);
   try {
     const agent = await repoAgent(did);
     const [koes, answers] = await Promise.all([
@@ -316,9 +316,9 @@ async function deleteKoesWithAnswers(
   } catch {
     return null;
   } finally {
-    invalidateRecords(did, NSID.BOX);
-    invalidateRecords(did, NSID.KOE);
-    invalidateRecords(did, NSID.ANSWER);
+    await invalidateRecords(did, NSID.BOX);
+    await invalidateRecords(did, NSID.KOE);
+    await invalidateRecords(did, NSID.ANSWER);
   }
 }
 

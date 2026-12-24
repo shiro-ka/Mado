@@ -126,7 +126,7 @@ async function deliverKoe(
   } catch (err) {
     console.error("[sendKoe] delivery record failed, rolling back the koe", err);
     await deleteRecord({ sessionFetch: ownerFetch, did: koe.ownerDid, collection: NSID.KOE, rkey: koeRkey });
-    invalidateRecords(koe.ownerDid, NSID.KOE);
+    await invalidateRecords(koe.ownerDid, NSID.KOE);
     return null;
   }
   return { uri: result.uri };

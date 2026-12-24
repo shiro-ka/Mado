@@ -40,8 +40,10 @@ function recordScanKey(repo: string, collection: string): string {
   return `${repo}:${collection}`;
 }
 
-export function invalidateRecords(repo: string, collection: string): void {
-  recordScanCache.delete(recordScanKey(repo, collection));
+export async function invalidateRecords(repo: string, collection: string): Promise<void> {
+  const key = recordScanKey(repo, collection);
+  recordScanCache.delete(key);
+  await edgePut(`written:${key}`, String(Date.now()), (RECORD_SCAN_TTL_MS * 2) / 1000);
 }
 
 export async function listAllRecords(
@@ -53,7 +55,10 @@ export async function listAllRecords(
 ): Promise<RecordScan> {
   const cacheKey = recordScanKey(repo, collection);
   const cached = recordScanCache.get(cacheKey);
-  if (cached && cached.exp > Date.now() && cached.at > freshAfter) return cached.records;
+  if (cached && cached.exp > Date.now() && cached.at > freshAfter) {
+    const writtenAt = Number(await edgeGet(`written:${cacheKey}`)) || 0;
+    if (cached.at > writtenAt) return cached.records;
+  }
   const startedAt = Date.now();
 
   const out: RecordScan = [];
