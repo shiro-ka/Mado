@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ params, locals, url, platform }) =>
   }
 
   if (!question || !box) throw error(404, "声が見つかりません");
-  if (box.slug !== params.slug) throw redirect(301, koePath(cleanHandle, box.slug, params.rkey));
+  if (box.slug !== params.slug) throw redirect(307, koePath(cleanHandle, box.slug, params.rkey));
 
   const common = {
     cleanHandle,
