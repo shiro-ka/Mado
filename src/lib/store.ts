@@ -25,7 +25,6 @@ function nowSec() {
 export class CloudflareStore {
   constructor(private env: App.Platform["env"]) {}
 
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getOAuthState(key: string): Promise<any> {
     const val = await this.env.OAUTH_STATE.get(key, "json");
@@ -40,7 +39,6 @@ export class CloudflareStore {
   async delOAuthState(key: string): Promise<void> {
     await this.env.OAUTH_STATE.delete(key);
   }
-
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getOAuthSession(did: string): Promise<any> {
@@ -61,7 +59,6 @@ export class CloudflareStore {
     const val = await this.env.OAUTH_SESSION.get(did);
     return val !== null;
   }
-
 
   async getSession(sessionId: string): Promise<AppSession | undefined> {
     return (await this.getSessionEntry(sessionId))?.session;
@@ -86,7 +83,6 @@ export class CloudflareStore {
   async delSession(sessionId: string): Promise<void> {
     await this.env.MADO_SESSION.delete(sessionId);
   }
-
 
   async addUser(did: string): Promise<void> {
     await this.env.DB.prepare(
@@ -113,7 +109,6 @@ export class CloudflareStore {
       .bind(did, nowSec(), rkey)
       .run();
   }
-
 
   oauthSessionKey(deviceKey: string, did: string): string {
     return `${deviceKey}:${did}`;
@@ -166,7 +161,6 @@ export class CloudflareStore {
       .first();
     return row !== null;
   }
-
 
   async addBlock(ownerDid: string, targetDid: string): Promise<void> {
     await this.env.DB.prepare(

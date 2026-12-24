@@ -4,7 +4,6 @@ import { resolveHandle } from "./atproto/index.js";
 import { truncate } from "./text.js";
 import { appOrigin } from "./api.server.js";
 
-
 const CHAT_PROXY_DID = "did:web:api.bsky.chat";
 const CHAT_SERVICE_TYPE = "bsky_chat";
 const OFFICIAL_SESSION_KEY = "official:chat-session";

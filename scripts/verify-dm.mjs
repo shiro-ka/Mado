@@ -1,4 +1,3 @@
-
 import { AtpAgent } from "@atproto/api";
 import { readFileSync } from "node:fs";
 
