@@ -15,7 +15,7 @@ export interface SessionEntry {
 }
 
 interface SessionMeta {
-  expiresAt: number; // Unix timestamp (seconds)
+  expiresAt: number;
 }
 
 function nowSec() {
@@ -25,7 +25,6 @@ function nowSec() {
 export class CloudflareStore {
   constructor(private env: App.Platform["env"]) {}
 
-  // ── OAuth state (KV, 10-min TTL) ────────────────────────────────────────
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getOAuthState(key: string): Promise<any> {
@@ -42,7 +41,6 @@ export class CloudflareStore {
     await this.env.OAUTH_STATE.delete(key);
   }
 
-  // ── OAuth session (KV, no TTL — lives until revoked) ────────────────────
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getOAuthSession(did: string): Promise<any> {
@@ -64,7 +62,6 @@ export class CloudflareStore {
     return val !== null;
   }
 
-  // ── App session (KV with TTL + metadata for remaining-TTL queries) ──────
 
   async getSession(sessionId: string): Promise<AppSession | undefined> {
     return (await this.getSessionEntry(sessionId))?.session;
@@ -90,7 +87,6 @@ export class CloudflareStore {
     await this.env.MADO_SESSION.delete(sessionId);
   }
 
-  // ── User registry (D1) ──────────────────────────────────────────────────
 
   async addUser(did: string): Promise<void> {
     await this.env.DB.prepare(
@@ -100,7 +96,6 @@ export class CloudflareStore {
       .run();
   }
 
-  /** The owner's chosen "main box" rkey, or null to use the oldest-box default. */
   async getMainBoxRkey(did: string): Promise<string | null> {
     const row = await this.env.DB.prepare(
       "SELECT main_box_rkey FROM users WHERE did = ?"
@@ -110,7 +105,6 @@ export class CloudflareStore {
     return row?.main_box_rkey ?? null;
   }
 
-  /** Set (or clear, with null) the owner's main-box override. */
   async setMainBoxRkey(did: string, rkey: string | null): Promise<void> {
     await this.env.DB.prepare(
       `INSERT INTO users (did, added_at, main_box_rkey) VALUES (?, ?, ?)
@@ -120,9 +114,7 @@ export class CloudflareStore {
       .run();
   }
 
-  // ── Per-device OAuth session registry (D1) ──────────────────────────────
 
-  /** OAuth-session KV key for a specific device. */
   oauthSessionKey(deviceKey: string, did: string): string {
     return `${deviceKey}:${did}`;
   }
@@ -147,7 +139,6 @@ export class CloudflareStore {
       .run();
   }
 
-  /** All device sessions (device_key + did) — used by the cron sweep. */
   async listDeviceSessions(): Promise<{ deviceKey: string; did: string }[]> {
     const { results } = await this.env.DB.prepare(
       "SELECT device_key, did FROM device_sessions"
@@ -158,7 +149,6 @@ export class CloudflareStore {
     }));
   }
 
-  /** Device keys for a DID (newest-seen first) — find any live device of a box owner. */
   async listDeviceKeysForDid(did: string): Promise<string[]> {
     const { results } = await this.env.DB.prepare(
       "SELECT device_key FROM device_sessions WHERE did = ? ORDER BY last_seen DESC"
@@ -168,7 +158,6 @@ export class CloudflareStore {
     return results.map((r: { device_key: string }) => r.device_key);
   }
 
-  /** Whether a DID has at least one registered device session. */
   async ownerHasAnyDevice(did: string): Promise<boolean> {
     const row = await this.env.DB.prepare(
       "SELECT 1 FROM device_sessions WHERE did = ? LIMIT 1"
@@ -178,7 +167,6 @@ export class CloudflareStore {
     return row !== null;
   }
 
-  // ── Blocklist (D1) ──────────────────────────────────────────────────────
 
   async addBlock(ownerDid: string, targetDid: string): Promise<void> {
     await this.env.DB.prepare(

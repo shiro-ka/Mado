@@ -6,14 +6,8 @@ import { appOrigin } from "./api.server.js";
 import { edgeGet, edgePut } from "./edgeCache.server.js";
 import { requestColo } from "./requestScope.server.js";
 
-/**
- * A fetch function bound to an OAuthSession.
- * Takes a pathname relative to the PDS (e.g. "/xrpc/com.atproto.repo.createRecord")
- * and returns a Response with DPoP proof + Authorization header handled automatically.
- */
 export type SessionFetch = (pathname: string, init?: RequestInit) => Promise<Response>;
 
-// Workers don't support redirect:"error" — transparently rewrite to "manual"
 const workerFetch: typeof fetch = (input, init) =>
   init?.redirect === "error"
     ? fetch(input, { ...init, redirect: "manual" })
@@ -110,11 +104,6 @@ function wrapDpopStore<T>(
   };
 }
 
-// Parsing the JWK keyset (a JoseKey.fromJWK per key) is async crypto work that
-// previously ran on *every* authenticated request — every send / answer / follow
-// / box write rebuilds the client from scratch. The keys are static env config,
-// so parse once per isolate and reuse. Keyed by the raw JSON so a key rotation
-// (changed env) reparses instead of serving a stale set.
 let keysetCache: { raw: string; keyset: JoseKey[] } | null = null;
 
 function withKeyOps(jwk: Record<string, unknown>): Record<string, unknown> {
@@ -132,14 +121,6 @@ async function getKeyset(rawKeys: string): Promise<JoseKey[]> {
   return keyset;
 }
 
-/**
- * Create an OAuthClient per request (Workers are stateless; creation is cheap).
- *
- * Uses the base OAuthClient (not NodeOAuthClient) with:
- *   - AtprotoDohHandleResolver: DNS-over-HTTPS handle resolution
- *   - workerFetch: patches redirect:"error" → "manual"
- *   - Cloudflare-native crypto via Web Crypto API
- */
 function memoryCache<V>(ttlMs: number, max: number) {
   const entries = new Map<string, { value: V; at: number }>();
   return {
@@ -263,7 +244,6 @@ export async function createOAuthClient(
       dpop_bound_access_tokens: true,
       jwks_uri: `${appUrl}/api/oauth/jwks.json`,
     } as never,
-    // Allow HTTP for local dev (wrangler pages dev); https is enforced in prod
     allowHttp: appUrl.startsWith("http://"),
     keyset,
     stateStore: wrapDpopStore({
@@ -271,10 +251,6 @@ export async function createOAuthClient(
       set: (k, v) => store.setOAuthState(k, v),
       del: (k) => store.delOAuthState(k),
     }),
-    // atproto keys the session store by `sub` (DID). Namespace it with the
-    // per-device key so each device holds an independent token set; without a
-    // deviceKey (metadata/login endpoints that never touch the session store)
-    // fall back to the bare DID.
     sessionStore: wrapDpopStore({
       get: (k) => store.getOAuthSession(deviceKey ? `${deviceKey}:${k}` : k),
       set: (k, v) => store.setOAuthSession(deviceKey ? `${deviceKey}:${k}` : k, v),
@@ -283,11 +259,6 @@ export async function createOAuthClient(
   });
 }
 
-/**
- * Restore a stored OAuth session for the given DID.
- * Returns a SessionFetch that handles DPoP proofs and token refresh automatically.
- * Returns null if no valid session exists.
- */
 export async function restoreOAuthSession(
   env: App.Platform["env"],
   store: CloudflareStore,
@@ -303,13 +274,6 @@ export async function restoreOAuthSession(
   }
 }
 
-/**
- * Restore *any* live OAuth session for a DID, across all of that user's devices.
- * Used for server-side writes to a box owner's repo (questions/send): the sender
- * is on their own device, but the write goes out under the owner's credentials
- * and any of the owner's logged-in devices will do. Tries devices newest-first
- * and returns the first that restores.
- */
 export async function restoreAnyOAuthSession(
   env: App.Platform["env"],
   store: CloudflareStore,
@@ -322,7 +286,6 @@ export async function restoreAnyOAuthSession(
       const session = await client.restore(did);
       return session.fetchHandler.bind(session) as SessionFetch;
     } catch {
-      // Try the next device.
     }
   }
   return null;
@@ -333,21 +296,12 @@ export type OAuthSessionCheck =
   | { status: "revoked" }
   | { status: "error"; error: unknown };
 
-/**
- * Diagnose the stored OAuth session for a DID without mutating anything.
- *
- * Distinguishes a *confirmed* revocation/expiry (safe to delete) from a
- * transient failure (network blip, PDS down, DoH hiccup). Callers such as the
- * cron cleanup must only delete on "revoked" — never on "error" — otherwise one
- * flaky run could wipe valid sessions fleet-wide.
- */
 export async function checkOAuthSession(
   env: App.Platform["env"],
   store: CloudflareStore,
   did: string,
   deviceKey: string
 ): Promise<OAuthSessionCheck> {
-  // No stored session at all → definitively gone.
   if (!(await store.hasOAuthSession(store.oauthSessionKey(deviceKey, did))))
     return { status: "revoked" };
   try {
@@ -360,12 +314,6 @@ export async function checkOAuthSession(
   }
 }
 
-/**
- * True only when an error positively indicates the session/grant is gone
- * (invalid_grant, revoked token, deactivated account). Anything else — network
- * errors, timeouts, 5xx from the PDS — returns false so the caller treats it as
- * transient and leaves the session alone.
- */
 function isRevocationError(err: unknown): boolean {
   const text = collectErrorText(err).toLowerCase();
   return (
@@ -389,10 +337,6 @@ function collectErrorText(err: unknown, depth = 0): string {
   return fields + cause;
 }
 
-/**
- * Revoke the stored OAuth session for the given DID.
- * Non-fatal — logs a warning on failure.
- */
 export async function endDeviceSession(
   env: App.Platform["env"],
   store: CloudflareStore,

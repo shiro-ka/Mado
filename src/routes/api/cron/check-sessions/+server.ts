@@ -4,10 +4,6 @@ import { CloudflareStore } from "$lib/store.js";
 import { checkOAuthSession } from "$lib/oauth.server.js";
 import { fail } from "$lib/api.server.js";
 
-/**
- * Constant-time string comparison. Hashes both inputs to a fixed length first
- * (so length differences don't leak) and XOR-accumulates the digest bytes.
- */
 async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
   const [ah, bh] = await Promise.all([
@@ -21,20 +17,10 @@ async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   return diff === 0;
 }
 
-/**
- * GET /api/cron/check-sessions
- *
- * Verifies OAuth sessions for all registered Mado users.
- * Clears KV OAuth sessions that are no longer valid (revoked or expired).
- * Protected by Authorization: Bearer {CRON_SECRET}.
- */
 export const GET: RequestHandler = async ({ request, platform }) => {
   const env = platform!.env;
   const secret = env.CRON_SECRET;
   const auth = request.headers.get("authorization") ?? "";
-  // Fail closed and respond uniformly: whether the secret is unset or merely
-  // wrong, return 401 so a prober can't distinguish "not configured" from
-  // "wrong secret". Compare in constant time to avoid a timing oracle.
   if (!secret) {
     console.error("[cron/check-sessions] CRON_SECRET is not configured — endpoint locked");
     return fail(401, "認証できません");
@@ -50,8 +36,6 @@ export const GET: RequestHandler = async ({ request, platform }) => {
   const results = await Promise.allSettled(
     devices.map(async ({ deviceKey, did }) => {
       const check = await checkOAuthSession(env, store, did, deviceKey);
-      // Only delete on a *confirmed* revocation. Transient failures return
-      // "error" and are left untouched so a flaky run can't wipe live sessions.
       if (check.status === "revoked") {
         await store.forgetDevice(deviceKey, did);
         return "revoked" as const;

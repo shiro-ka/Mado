@@ -5,7 +5,6 @@
   const uid = $props.id();
   const arrowId = `arrow-${uid}`;
 
-  // 送り主ごとの色。Suisou の trench テーマの indigo と coral のアクセントの値を写している
   const senderColors = ["oklch(74% 0.1171 282)", "oklch(74% 0.1495 308)"];
 </script>
 

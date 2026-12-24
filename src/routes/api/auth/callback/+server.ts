@@ -23,8 +23,6 @@ export const GET: RequestHandler = async ({ url, cookies, platform, locals }) =>
 
   try {
     const store = locals.store;
-    // Mint the device key *before* the token exchange so the OAuth session is
-    // persisted under this device's namespace (`${deviceKey}:${did}`).
     const deviceKey = customAlphabet(
       "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
       32
@@ -45,7 +43,6 @@ export const GET: RequestHandler = async ({ url, cookies, platform, locals }) =>
           handle = data.handle;
         }
       } catch {
-        // ignore
       }
     }
 

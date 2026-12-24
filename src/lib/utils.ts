@@ -32,10 +32,6 @@ export function formatDateFull(dateString: string): string {
   return format(date, "yyyy年M月d日 HH:mm", { locale: ja });
 }
 
-/**
- * Convert an app.bsky.feed.post AT-URI (at://did/app.bsky.feed.post/rkey) into a
- * clickable bsky.app permalink. Returns null if the URI isn't a post URI.
- */
 export function bskyPostUrl(atUri: string): string | null {
   const m = atUri.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/]+)$/);
   if (!m) return null;

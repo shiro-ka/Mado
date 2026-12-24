@@ -1,17 +1,3 @@
-// Local DM-delivery verification (no browser / no OAuth / no prod).
-//
-// Logs in the official account with its app password and sends a test DM to a
-// target account, exercising the exact path notify.server.ts uses:
-//   login → withProxy(bsky_chat) → getConvoForMembers → sendMessage
-//
-// Creds are read from .dev.vars (gitignored) so nothing lands in shell history:
-//   MADO_OFFICIAL_IDENTIFIER=<official handle or did>
-//   MADO_OFFICIAL_APP_PASSWORD=<app password WITH dm access>
-//   MADO_OFFICIAL_PDS=<optional, defaults to https://bsky.social>
-//
-// Usage:  node scripts/verify-dm.mjs <target-handle-or-did>
-//   - target that FOLLOWS the official account  → should deliver (SENT ✓)
-//   - target that does NOT follow                → should be rejected (validates the gate)
 
 import { AtpAgent } from "@atproto/api";
 import { readFileSync } from "node:fs";
@@ -25,7 +11,6 @@ function loadDevVars() {
       if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, "");
     }
   } catch {
-    /* no .dev.vars — fall back to process.env below */
   }
   return out;
 }
