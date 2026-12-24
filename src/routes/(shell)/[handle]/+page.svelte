@@ -76,7 +76,7 @@
 {#if data.isOwner}
   <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
     {#await data.detail}
-      {@render profileCard(null, true)}
+      {@render profileCard({ description: "読み込み中" }, true)}
       {@render listHead("")}
       <div data-suisou-layout="stack gap-3" class="items">
         {#each placeholderBoxes(2) as box}
@@ -112,7 +112,7 @@
 {:else}
   <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
     {#await data.detail}
-      {@render profileCard(null, true)}
+      {@render profileCard({ description: "読み込み中" }, true)}
       <div data-suisou-layout="stack gap-3" data-suisou="mt-4">
         <div data-suisou-layout="row">
           <MessageCircle data-suisou-text="fs-16" data-suisou="note" />
