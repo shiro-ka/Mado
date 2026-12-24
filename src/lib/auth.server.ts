@@ -10,6 +10,8 @@ const SESSION_COOKIE = "mado_session";
 const ACCOUNTS_COOKIE = "mado_accounts";
 const SESSION_TTL = 30 * 24 * 60 * 60;
 
+type EndedSession = NonNullable<AppSession["replaces"]>[number];
+
 export async function getSessionEntry(
   cookies: Cookies,
   store: CloudflareStore
@@ -41,8 +43,8 @@ export async function createSession(
   );
   const sessionId = nanoid();
 
-  const replaces: { sessionId: string; deviceKey: string }[] = [];
-  const others: AccountEntry[] = [];
+  const replaces: EndedSession[] = [];
+  const others: EndedSession[] = [];
   const unreadable: AccountEntry[] = [];
   for (const entry of readAccounts(cookies)) {
     const existing = await store.getSession(entry.id);
@@ -51,14 +53,12 @@ export async function createSession(
       if (kept) unreadable.push(kept);
       continue;
     }
-    if (existing.did === session.did) {
-      replaces.push({ sessionId: entry.id, deviceKey: existing.deviceKey });
-      continue;
-    }
-    others.push({ id: entry.id });
+    const old = { sessionId: entry.id, deviceKey: existing.deviceKey, did: existing.did };
+    if (existing.did === session.did) replaces.push(old);
+    else others.push(old);
   }
-  const kept = others.slice(0, MAX_ACCOUNTS - 1);
-  for (const entry of others.slice(MAX_ACCOUNTS - 1)) await store.delSession(entry.id);
+  const kept = others.slice(0, MAX_ACCOUNTS - 1).map((o) => ({ id: o.sessionId }));
+  replaces.push(...others.slice(MAX_ACCOUNTS - 1));
 
   await store.setSession(sessionId, replaces.length ? { ...session, replaces } : session, SESSION_TTL);
 
@@ -189,7 +189,7 @@ export function finishReplacedSessions(
     await store.setSession(sessionId, session, remaining > 0 ? remaining : SESSION_TTL);
     for (const old of replaces) {
       try {
-        await endDeviceSession(env, store, session.did, old.deviceKey);
+        await endDeviceSession(env, store, old.did, old.deviceKey);
         await store.delSession(old.sessionId);
       } catch (err) {
         console.warn("[auth] ending the replaced session failed:", err);

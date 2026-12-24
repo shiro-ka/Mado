@@ -6,7 +6,7 @@ export interface AppSession {
   displayName?: string;
   avatar?: string;
   deviceKey: string;
-  replaces?: { sessionId: string; deviceKey: string }[];
+  replaces?: { sessionId: string; deviceKey: string; did: string }[];
 }
 
 export interface SessionEntry {
