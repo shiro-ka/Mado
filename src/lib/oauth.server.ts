@@ -325,6 +325,10 @@ function isRevocationError(err: unknown): boolean {
   );
 }
 
+export function isSubrequestLimitError(err: unknown): boolean {
+  return collectErrorText(err).toLowerCase().includes("too many subrequests");
+}
+
 function collectErrorText(err: unknown, depth = 0): string {
   if (err == null || depth > 4) return "";
   if (typeof err === "string") return err;

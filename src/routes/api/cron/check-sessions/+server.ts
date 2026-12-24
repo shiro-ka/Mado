@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { CloudflareStore } from "$lib/store.js";
-import { checkOAuthSession } from "$lib/oauth.server.js";
+import { checkOAuthSession, isSubrequestLimitError } from "$lib/oauth.server.js";
 import { fail } from "$lib/api.server.js";
 
 const KV_SETTLE_SECONDS = 5 * 60;
@@ -35,6 +35,7 @@ export const GET: RequestHandler = async ({ request, platform }) => {
   await store.pruneLimits();
   const devices = await store.listDeviceSessions(Math.floor(Date.now() / 1000) - KV_SETTLE_SECONDS);
 
+  let subrequestLimited = 0;
   const results = await Promise.allSettled(
     devices.map(async ({ deviceKey, did }) => {
       const check = await checkOAuthSession(env, store, did, deviceKey);
@@ -43,6 +44,7 @@ export const GET: RequestHandler = async ({ request, platform }) => {
         return "revoked" as const;
       }
       if (check.status === "error") {
+        if (isSubrequestLimitError(check.error)) subrequestLimited++;
         console.warn(`[cron/check-sessions] transient error for ${deviceKey}/${did}:`, check.error);
         return "error" as const;
       }
@@ -64,7 +66,7 @@ export const GET: RequestHandler = async ({ request, platform }) => {
   }
 
   console.log(
-    `[cron/check-sessions] checked=${devices.length} valid=${valid} revoked=${revoked} errored=${errored}`
+    `[cron/check-sessions] checked=${devices.length} valid=${valid} revoked=${revoked} errored=${errored} subrequestLimited=${subrequestLimited}`
   );
   return json({ checked: devices.length, valid, revoked, errored });
 };
