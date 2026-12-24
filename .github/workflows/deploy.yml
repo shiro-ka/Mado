@@ -73,7 +73,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-        working-directory: cron-worker
       - run: npx wrangler deploy
         working-directory: cron-worker
         env:
