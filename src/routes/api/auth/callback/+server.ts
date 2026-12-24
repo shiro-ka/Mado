@@ -54,9 +54,9 @@ export const GET: RequestHandler = async ({ url, cookies, platform, locals }) =>
       deviceKey,
     };
 
-    await createSession(cookies, env, store, appSession);
     await store.addUser(did);
     await store.addDeviceSession(deviceKey, did);
+    await createSession(cookies, env, store, appSession);
 
     return new Response(null, {
       status: 302,
