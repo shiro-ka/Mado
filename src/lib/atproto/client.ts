@@ -100,7 +100,7 @@ export async function getProfile(handleOrDid: string) {
   const agent = appViewAgent();
   try {
     const res = await agent.getProfile({ actor: handleOrDid });
-    return res.data;
+    return { ...res.data, displayName: res.data.displayName || undefined };
   } catch {
     return null;
   }
@@ -114,7 +114,7 @@ export async function getProfiles(dids: string[]) {
     chunks.map((actors) => agent.getProfiles({ actors }).then((res) => res.data.profiles, () => [])),
   );
   const out = new Map<string, { handle: string; displayName?: string; avatar?: string }>();
-  for (const p of results.flat()) out.set(p.did, { handle: p.handle, displayName: p.displayName, avatar: p.avatar });
+  for (const p of results.flat()) out.set(p.did, { handle: p.handle, displayName: p.displayName || undefined, avatar: p.avatar });
   return out;
 }
 
