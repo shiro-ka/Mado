@@ -34,7 +34,7 @@ export const PATCH: RequestHandler = (event) =>
       did: session.did,
       rkey: event.params.rkey,
       title: data.title ?? box.title,
-      description: data.description ?? box.description,
+      description: data.description === undefined ? box.description : data.description || undefined,
       isOpen: data.isOpen ?? box.isOpen,
       slug: data.slug ?? box.slug,
       createdAt: box.createdAt,

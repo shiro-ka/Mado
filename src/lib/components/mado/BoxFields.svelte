@@ -13,7 +13,7 @@
   export function boxFieldsValue(f: { title: string; description: string; slug: string }) {
     return {
       title: f.title.trim(),
-      description: f.description.trim() || undefined,
+      description: f.description.trim(),
       slug: f.slug.trim().toLowerCase() || undefined,
     };
   }

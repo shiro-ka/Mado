@@ -32,7 +32,7 @@ export const POST: RequestHandler = (event) =>
       did: session.did,
       slug,
       title: data.title,
-      description: data.description,
+      description: data.description || undefined,
       isOpen: data.isOpen,
     });
     if (!result) return fail(500, "窓の作成に失敗しました");
