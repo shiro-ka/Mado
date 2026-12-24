@@ -71,10 +71,13 @@ export async function sendKoe(
   ctx.waitUntil(ownerSessionPromise);
 
   const bodyHash = await sha256Hex(`${ownerDid}:${boxRkey}:${body}`);
-  if ((await store.hitLimit(`dedupe:send:${senderDid}:${bodyHash}`, RATE_BOX_TTL)) !== 1) {
+  const dedupeKey = `dedupe:send:${senderDid}:${bodyHash}`;
+  const boxKey = `rate:box:${senderDid}:${boxRkey}`;
+  const globalKey = `rate:global:${senderDid}`;
+  if ((await store.hitLimit(dedupeKey, RATE_BOX_TTL)) !== 1) {
     return refuse(429, "同じ声を送信したばかりです。しばらく待ってから再送してください。");
   }
-  if ((await store.hitLimit(`rate:box:${senderDid}:${boxRkey}`, RATE_BOX_TTL)) > 1) {
+  if ((await store.hitLimit(boxKey, RATE_BOX_TTL)) > 1) {
     return refuse(429, "送信が多すぎます。しばらく待ってから再試行してください");
   }
 
@@ -83,15 +86,21 @@ export async function sendKoe(
     return refuse(403, "アカウントの状態により送信できません");
   }
 
-  if ((await store.hitLimit(`rate:global:${senderDid}`, RATE_GLOBAL_TTL)) > 5) {
+  if ((await store.hitLimit(globalKey, RATE_GLOBAL_TTL)) > 5) {
     return refuse(429, "送信が多すぎます。しばらく待ってから再試行してください");
   }
 
   const ownerFetch = await ownerSessionPromise;
-  if (!ownerFetch) return refuse(503, "この窓は今、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。");
-
-  const delivered = await deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body });
-  if (!delivered) return refuse(500, "声の送信に失敗しました");
+  const delivered =
+    ownerFetch && (await deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body }));
+  if (!delivered) {
+    await store
+      .releaseLimits([dedupeKey, boxKey, globalKey])
+      .catch((err) => console.error("[sendKoe] releasing the send limits failed", err));
+    return ownerFetch
+      ? refuse(500, "声の送信に失敗しました")
+      : refuse(503, "この窓は今、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。");
+  }
 
   ctx.waitUntil(notifyNewKoe(env, store, { ownerDid, boxTitle: box.title, body }));
   return { ok: true, value: delivered };

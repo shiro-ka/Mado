@@ -363,6 +363,11 @@ export class CloudflareStore {
     return row?.count ?? 1;
   }
 
+  async releaseLimits(keys: string[]): Promise<void> {
+    const stmt = this.env.DB.prepare("UPDATE send_limits SET count = count - 1 WHERE key = ? AND count > 0");
+    await this.env.DB.batch(keys.map((key) => stmt.bind(key)));
+  }
+
   async pruneLimits(): Promise<void> {
     await this.env.DB.prepare("DELETE FROM send_limits WHERE expires_at <= ?")
       .bind(nowSec())
