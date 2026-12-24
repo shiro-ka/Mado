@@ -19,11 +19,6 @@ export async function getSessionEntry(
   const entry = await store.getSessionEntry(sessionId);
   if (!entry) return undefined;
   const { session } = entry;
-  if (!session.deviceKey) {
-    await store.delSession(sessionId);
-    cookies.delete(SESSION_COOKIE, { path: "/" });
-    return undefined;
-  }
   if (
     !(await store.hasOAuthSession(store.oauthSessionKey(session.deviceKey, session.did)))
   ) {
@@ -46,7 +41,7 @@ export async function createSession(
   );
   const sessionId = nanoid();
 
-  const replaces: { sessionId: string; deviceKey?: string }[] = [];
+  const replaces: { sessionId: string; deviceKey: string }[] = [];
   const others: AccountEntry[] = [];
   const unreadable: AccountEntry[] = [];
   for (const entry of readAccounts(cookies)) {
@@ -194,7 +189,7 @@ export function finishReplacedSessions(
     await store.setSession(sessionId, session, remaining > 0 ? remaining : SESSION_TTL);
     for (const old of replaces) {
       try {
-        if (old.deviceKey) await endDeviceSession(env, store, session.did, old.deviceKey);
+        await endDeviceSession(env, store, session.did, old.deviceKey);
         await store.delSession(old.sessionId);
       } catch (err) {
         console.warn("[auth] ending the replaced session failed:", err);

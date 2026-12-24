@@ -292,9 +292,8 @@ export async function restoreOAuthSession(
   env: App.Platform["env"],
   store: CloudflareStore,
   did: string,
-  deviceKey: string | undefined
+  deviceKey: string
 ): Promise<SessionFetch | null> {
-  if (!deviceKey) return null;
   try {
     const client = await createOAuthClient(env, store, deviceKey);
     const session = await client.restore(did);

@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request, cookies, platform, locals 
   let switched = false;
   try {
     const session = await locals.getSession();
-    if (session?.did && session.deviceKey) {
+    if (session) {
       await endDeviceSession(env, store, session.did, session.deviceKey);
     }
     switched = await destroySession(cookies, env, store);

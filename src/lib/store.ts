@@ -5,8 +5,8 @@ export interface AppSession {
   handle: string;
   displayName?: string;
   avatar?: string;
-  deviceKey?: string;
-  replaces?: { sessionId: string; deviceKey?: string }[];
+  deviceKey: string;
+  replaces?: { sessionId: string; deviceKey: string }[];
 }
 
 export interface SessionEntry {
