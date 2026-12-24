@@ -88,7 +88,7 @@ export async function sendKoe(
   }
 
   const ownerFetch = await ownerSessionPromise;
-  if (!ownerFetch) return refuse(503, "この窓は現在利用できません");
+  if (!ownerFetch) return refuse(503, "この窓は今、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。");
 
   const delivered = await deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body });
   if (!delivered) return refuse(500, "声の送信に失敗しました");
