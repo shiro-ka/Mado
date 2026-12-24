@@ -99,7 +99,7 @@ export async function sendKoe(
       .catch((err) => console.error("[sendKoe] releasing the send limits failed", err));
     return ownerFetch
       ? refuse(500, "声の送信に失敗しました")
-      : refuse(503, "この窓は今、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。");
+      : refuse(503, "この窓はいま、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。");
   }
 
   ctx.waitUntil(notifyNewKoe(env, store, { ownerDid, boxTitle: box.title, body }));

@@ -41,7 +41,7 @@
 {#snippet sendArea()}
   {#if !ownerRegistered}
     <div data-suisou-layout="stack center" data-suisou-text="center">
-      <p data-suisou-text="fs-14 fw-700">この窓は今、声を受け取れません</p>
+      <p data-suisou-text="fs-14 fw-700">この窓はいま、声を受け取れません</p>
       <p data-suisou-text="fs-12" data-suisou="note">オーナーがMadoにログインし直すまでお待ちください。</p>
     </div>
   {:else if !box.isOpen}
