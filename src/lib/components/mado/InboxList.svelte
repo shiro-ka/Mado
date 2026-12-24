@@ -5,7 +5,7 @@
   import { untrack } from "svelte";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import QuestionCard from "$lib/components/mado/QuestionCard.svelte";
-  import Skeleton from "$lib/components/ui/Skeleton.svelte";
+  import { placeholderQuestions } from "$lib/placeholders.js";
   import Button from "$lib/components/ui/Button.svelte";
   import type { FilterTab, InboxItem } from "$lib/../types/index.js";
 
@@ -74,8 +74,8 @@
     {/each}
   </div>
   <div data-suisou-layout="stack gap-3" class="items">
-    {#each Array(4) as _}
-      <Skeleton height="5rem" />
+    {#each placeholderQuestions(4) as question}
+      <QuestionCard {question} heard={false} {showBoxTitle} loading />
     {/each}
   </div>
 {:then inbox}

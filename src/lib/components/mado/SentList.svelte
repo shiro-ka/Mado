@@ -2,7 +2,7 @@
   import { Send } from "lucide-svelte";
   import { page } from "$app/state";
   import SentCard from "$lib/components/mado/SentCard.svelte";
-  import Skeleton from "$lib/components/ui/Skeleton.svelte";
+  import { placeholderSent } from "$lib/placeholders.js";
   import type { SentItem } from "$lib/../types/index.js";
 
   interface Props {
@@ -32,8 +32,8 @@
     {/each}
   </div>
   <div data-suisou-layout="stack gap-3">
-    {#each Array(4) as _}
-      <Skeleton height="5rem" />
+    {#each placeholderSent(4) as item}
+      <SentCard {item} loading />
     {/each}
   </div>
 {:then items}

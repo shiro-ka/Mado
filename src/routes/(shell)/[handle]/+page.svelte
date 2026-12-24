@@ -6,7 +6,7 @@
   import Button from "$lib/components/ui/Button.svelte";
   import QuestionBoxCard from "$lib/components/mado/QuestionBoxCard.svelte";
   import BoxSendView from "$lib/components/mado/BoxSendView.svelte";
-  import Skeleton from "$lib/components/ui/Skeleton.svelte";
+  import { placeholderBoxes } from "$lib/placeholders.js";
   import { CATCHPHRASE } from "$lib/brand.js";
   import type { PageData } from "./$types";
 
@@ -38,9 +38,9 @@
   </div>
 {/snippet}
 
-{#snippet profileCard(profile: { handle?: string; displayName?: string; avatar?: string; description?: string } | null)}
+{#snippet profileCard(profile: { handle?: string; displayName?: string; avatar?: string; description?: string } | null, loading = false)}
   {@const displayName = profile?.displayName ?? `@${profile?.handle ?? data.cleanHandle}`}
-  <div data-suisou-tray data-suisou-item="media">
+  <div data-suisou-tray data-suisou-item="media" aria-busy={loading || undefined}>
     {#if profile?.avatar}
       <img
         data-suisou-item="circle large media-figure"
@@ -76,11 +76,11 @@
 {#if data.isOwner}
   <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
     {#await data.detail}
-      <Skeleton height="7rem" />
+      {@render profileCard(null, true)}
       {@render listHead("")}
       <div data-suisou-layout="stack gap-3" class="items">
-        {#each Array(2) as _}
-          <Skeleton height="6rem" />
+        {#each placeholderBoxes(2) as box}
+          <QuestionBoxCard {box} ownerHandle={data.cleanHandle} loading />
         {/each}
       </div>
     {:then detail}
@@ -112,7 +112,22 @@
 {:else}
   <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
     {#await data.detail}
-      <Skeleton height="16rem" />
+      {@render profileCard(null, true)}
+      <div data-suisou-layout="stack gap-3" data-suisou="mt-4">
+        <div data-suisou-layout="row">
+          <MessageCircle data-suisou-text="fs-16" data-suisou="note" />
+          <h2 data-suisou-text="fs-14 fw-700" data-suisou="note">メインの窓</h2>
+        </div>
+        <BoxSendView
+          embedded
+          loading
+          box={placeholderBoxes(1)[0]}
+          ownerProfile={null}
+          cleanHandle={data.cleanHandle}
+          ownerRegistered
+          session={data.session}
+        />
+      </div>
     {:then detail}
       {@render profileCard(detail.profile)}
 

@@ -20,9 +20,10 @@
     onUnheard?: () => void;
     onBlocked?: (senderDid: string) => void;
     onDeleted?: () => void;
+    loading?: boolean;
   }
 
-  let { question, heard, ownerAvatar, sentAnswers = [], showNewTag = false, showBoxTitle = true, onReplied, onThrough, onUnheard, onBlocked, onDeleted }: Props = $props();
+  let { question, heard, ownerAvatar, sentAnswers = [], showNewTag = false, showBoxTitle = true, onReplied, onThrough, onUnheard, onBlocked, onDeleted, loading = false }: Props = $props();
 
   let replying = $state(false);
   const answers = $derived([...question.answers, ...sentAnswers]);
@@ -59,7 +60,7 @@
   }
 </script>
 
-<div data-suisou-tray="link" data-suisou-layout="stack gap-0" class="card">
+<div data-suisou-tray="link" data-suisou-layout="stack gap-0" class="card" aria-busy={loading || undefined}>
   {#if showBoxTitle && question.boxTitle}
     <span data-suisou-tray="bleed" data-suisou="bd-bottom py-1 px-2 note" data-suisou-text="fs-12 clamp-1">{question.boxTitle}</span>
   {/if}

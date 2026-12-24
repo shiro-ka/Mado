@@ -8,9 +8,10 @@
     item: SentItem;
     selfAvatar?: string;
     showNewTag?: boolean;
+    loading?: boolean;
   }
 
-  let { item, selfAvatar, showNewTag = false }: Props = $props();
+  let { item, selfAvatar, showNewTag = false, loading = false }: Props = $props();
 
   const shownAnswers = $derived(item.answers.slice(-2));
   const hiddenAnswers = $derived(item.answers.length - shownAnswers.length);
@@ -48,7 +49,7 @@
   </div>
 {/snippet}
 
-<div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" data-suisou="p-0">
+<div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined}>
   <div data-suisou="bd-bottom py-1 px-2" data-suisou-layout="row between">
     <span data-suisou-layout="row gap-1 grow" class="who">
       {@render circle(item.ownerAvatar, "small")}

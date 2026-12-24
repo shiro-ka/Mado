@@ -19,9 +19,10 @@
     ownerRegistered: boolean;
     session: { handle: string } | null;
     embedded?: boolean;
+    loading?: boolean;
   }
 
-  let { box, ownerProfile, cleanHandle, ownerRegistered, session, embedded = false }: Props = $props();
+  let { box, ownerProfile, cleanHandle, ownerRegistered, session, embedded = false, loading = false }: Props = $props();
 
   const status = $derived(boxStatus(box, ownerRegistered));
 </script>
@@ -74,7 +75,7 @@
 {/snippet}
 
 {#if embedded}
-  <div data-suisou-tray data-suisou-layout="stack gap-0" data-suisou="p-0">
+  <div data-suisou-tray data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined}>
     {@render summary()}
     <div data-suisou="bd-top p-4">
       {@render sendArea()}
