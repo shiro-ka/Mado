@@ -102,19 +102,12 @@ export class CloudflareStore {
 
   /** The owner's chosen "main box" rkey, or null to use the oldest-box default. */
   async getMainBoxRkey(did: string): Promise<string | null> {
-    try {
-      const row = await this.env.DB.prepare(
-        "SELECT main_box_rkey FROM users WHERE did = ?"
-      )
-        .bind(did)
-        .first<{ main_box_rkey: string | null }>();
-      return row?.main_box_rkey ?? null;
-    } catch (err) {
-      // Most likely the 0003 migration hasn't been applied yet (no such column).
-      // Degrade gracefully to the oldest-box default rather than 500 on /@handle.
-      console.warn("[getMainBoxRkey] falling back to default (run migration 0003?)", err);
-      return null;
-    }
+    const row = await this.env.DB.prepare(
+      "SELECT main_box_rkey FROM users WHERE did = ?"
+    )
+      .bind(did)
+      .first<{ main_box_rkey: string | null }>();
+    return row?.main_box_rkey ?? null;
   }
 
   /** Set (or clear, with null) the owner's main-box override. */
@@ -315,20 +308,12 @@ export class CloudflareStore {
   }
 
   async getNotificationPrefs(did: string): Promise<{ dmEnabled: boolean; touched: boolean }> {
-    try {
-      const row = await this.env.DB.prepare(
-        "SELECT dm_enabled FROM notification_prefs WHERE did = ?"
-      )
-        .bind(did)
-        .first<{ dm_enabled: number }>();
-      return { dmEnabled: (row?.dm_enabled ?? 0) === 1, touched: row !== null };
-    } catch (err) {
-      console.warn(
-        "[getNotificationPrefs] falling back to disabled (run migration 0004?)",
-        err
-      );
-      return { dmEnabled: false, touched: true };
-    }
+    const row = await this.env.DB.prepare(
+      "SELECT dm_enabled FROM notification_prefs WHERE did = ?"
+    )
+      .bind(did)
+      .first<{ dm_enabled: number }>();
+    return { dmEnabled: (row?.dm_enabled ?? 0) === 1, touched: row !== null };
   }
 
 
