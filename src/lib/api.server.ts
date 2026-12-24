@@ -3,7 +3,8 @@ import type { z } from "zod";
 import type { AppSession, CloudflareStore } from "./store.js";
 
 export function appOrigin(env: App.Platform["env"]): string {
-  return env.APP_URL ?? "https://mado.blue";
+  if (!env.APP_URL) throw new Error("APP_URL is not set");
+  return env.APP_URL;
 }
 
 export function fail(status: number, message: string): Response {
