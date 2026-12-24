@@ -4,6 +4,8 @@ import { CloudflareStore } from "$lib/store.js";
 import { checkOAuthSession } from "$lib/oauth.server.js";
 import { fail } from "$lib/api.server.js";
 
+const KV_SETTLE_SECONDS = 5 * 60;
+
 async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
   const [ah, bh] = await Promise.all([
@@ -31,7 +33,7 @@ export const GET: RequestHandler = async ({ request, platform }) => {
 
   const store = new CloudflareStore(env);
   await store.pruneLimits();
-  const devices = await store.listDeviceSessions();
+  const devices = await store.listDeviceSessions(Math.floor(Date.now() / 1000) - KV_SETTLE_SECONDS);
 
   const results = await Promise.allSettled(
     devices.map(async ({ deviceKey, did }) => {

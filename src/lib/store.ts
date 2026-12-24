@@ -134,10 +134,12 @@ export class CloudflareStore {
       .run();
   }
 
-  async listDeviceSessions(): Promise<{ deviceKey: string; did: string }[]> {
+  async listDeviceSessions(createdBefore: number): Promise<{ deviceKey: string; did: string }[]> {
     const { results } = await this.env.DB.prepare(
-      "SELECT device_key, did FROM device_sessions"
-    ).all<{ device_key: string; did: string }>();
+      "SELECT device_key, did FROM device_sessions WHERE created_at < ?"
+    )
+      .bind(createdBefore)
+      .all<{ device_key: string; did: string }>();
     return results.map((r: { device_key: string; did: string }) => ({
       deviceKey: r.device_key,
       did: r.did,
