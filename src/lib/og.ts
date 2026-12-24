@@ -75,7 +75,7 @@ export async function loadOgOwner(rawHandle: string, store: CloudflareStore): Pr
       did,
       handle: prof?.handle ?? handle,
       name: prof?.displayName || prof?.handle || handle,
-      avatarUri: await fetchImageDataUri(prof?.avatar),
+      avatarUri: await fetchImageDataUri(prof?.avatar?.replace("/img/avatar/", "/img/avatar_thumbnail/")),
       theme: themeFor(colorsOf(parseCardStyle(card?.style))),
     };
   } catch {
