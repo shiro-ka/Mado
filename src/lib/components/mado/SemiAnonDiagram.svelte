@@ -5,7 +5,7 @@
   const uid = $props.id();
   const arrowId = `arrow-${uid}`;
 
-  const senderColors = ["oklch(74% 0.1171 282)", "oklch(74% 0.1495 308)"];
+  const senderThemes = ["trench uni", "trench coral"];
 </script>
 
 {#snippet person(size: string, face: "smile" | "unknown" | null = null)}
@@ -35,8 +35,8 @@
 
 {#snippet senders(face: "unknown" | null)}
   <div data-suisou-layout="stack gap-3">
-    {#each senderColors as color}
-      <div data-suisou-layout="row gap-2" style="color: {color}">
+    {#each senderThemes as theme}
+      <div data-suisou-theme={theme} data-suisou-layout="row gap-2" data-suisou="accent">
         <span data-suisou-item="square" style="color: inherit"><MessageCircle data-suisou-text="fs-20" /></span>
         {@render person("1.5rem", face)}
       </div>
