@@ -27,6 +27,9 @@
         <span data-suisou-text="fs-14 clamp-2 pre-line" data-suisou="note">{truncate(item.body, 120)}</span>
       </span>
     </div>
+    {#if item.failed}
+      <span data-suisou-text="fs-12" data-suisou="mt-2 note">返信を読み込めませんでした</span>
+    {/if}
     {#if hiddenAnswers > 0}
       <span data-suisou-text="fs-12" data-suisou="mt-2 note">ほか {hiddenAnswers} 件の返信</span>
     {/if}

@@ -80,6 +80,7 @@ export type SentItem = {
   ownerAvatar?: string;
   answers: string[];
   hasNewAnswer: boolean;
+  failed?: boolean;
 };
 
 export type FilterTab = "new" | "heard" | "all";

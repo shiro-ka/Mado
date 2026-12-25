@@ -67,6 +67,7 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
           ownerDisplayName: profile?.displayName,
           ownerAvatar: profile?.avatar,
           answers: answers.map((a) => a.body),
+          failed: !owner,
           hasNewAnswer: !!latest && (r.readAt === null || Date.parse(latest) > Date.parse(r.readAt)),
         };
       });

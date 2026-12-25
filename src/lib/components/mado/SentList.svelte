@@ -39,6 +39,7 @@
   </div>
 {:then items}
   {@const newCount = items.filter((i) => i.hasNewAnswer).length}
+  {@const failed = tab === "new" && items.some((i) => i.failed)}
   {@const filtered = tab === "new" ? items.filter((i) => i.hasNewAnswer) : items}
 
   <div data-suisou-layout="row">
@@ -52,7 +53,9 @@
     {/each}
   </div>
 
-  {#if filtered.length === 0}
+  {#if filtered.length === 0 && failed}
+    <LoadFailed />
+  {:else if filtered.length === 0}
     <div data-suisou-tray data-suisou-layout="stack gap-3 center" data-suisou-text="center" data-suisou="bd-dash p-4">
       <Send data-suisou-text="fs-32" data-suisou="note" />
       <div data-suisou-layout="stack gap-1 center">
@@ -68,6 +71,9 @@
       {#each filtered as item (`${item.ownerDid}:${item.koeRkey}`)}
         <SentCard {item} {selfAvatar} showNewTag={tab !== "new" && item.hasNewAnswer} />
       {/each}
+      {#if failed}
+        <LoadFailed />
+      {/if}
     </div>
   {/if}
 {:catch}
