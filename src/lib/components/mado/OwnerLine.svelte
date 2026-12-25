@@ -2,6 +2,7 @@
   import { bskyProfileUrl } from "$lib/urls.js";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
+  import Avatar from "$lib/components/ui/Avatar.svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "class"> {
@@ -15,11 +16,7 @@
 </script>
 
 <div data-suisou-item="media" data-suisou-layout="center" {...rest}>
-  {#if avatar}
-    <img data-suisou-item="circle large media-figure" src={avatar} alt="" />
-  {:else}
-    <div data-suisou-item="circle large media-figure">{handle[0]?.toUpperCase() ?? "?"}</div>
-  {/if}
+  <Avatar src={avatar} {handle} size="large" figure />
   <div data-suisou-item="media-content">
     <p data-suisou-text="fs-14 fw-700">{displayName || `@${handle}`}</p>
     <a

@@ -3,6 +3,7 @@
   import { page } from "$app/state";
   import type { Viewer } from "$lib/accounts.js";
   import { MAX_ACCOUNTS, type AccountSummary } from "$lib/accounts.js";
+  import Avatar from "$lib/components/ui/Avatar.svelte";
   import LoginButton from "$lib/components/mado/LoginButton.svelte";
 
   interface Props {
@@ -17,11 +18,7 @@
 </script>
 
 {#snippet who(a: { handle: string; displayName?: string; avatar?: string })}
-  {#if a.avatar}
-    <img src={a.avatar} alt="" data-suisou-item="circle" />
-  {:else}
-    <div data-suisou-item="circle">{a.handle[0]?.toUpperCase() ?? "?"}</div>
-  {/if}
+  <Avatar src={a.avatar} handle={a.handle} />
   <span data-suisou-layout="grow stack gap-0" class="who">
     <span data-suisou-text="fs-14 fw-500 clamp-1" class="ellipsis">{a.displayName ?? a.handle}</span>
     <span data-suisou-text="fs-12 clamp-1" data-suisou="note" class="ellipsis">@{a.handle}</span>

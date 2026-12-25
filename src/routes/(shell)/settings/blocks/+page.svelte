@@ -1,6 +1,7 @@
 <script lang="ts">
   import { failureText, unblockSender } from "$lib/api.js";
-  import { User, Ban } from "lucide-svelte";
+  import { Ban } from "lucide-svelte";
+  import Avatar from "$lib/components/ui/Avatar.svelte";
   import BackLink from "$lib/components/ui/BackLink.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import type { PageData } from "./$types";
@@ -44,13 +45,7 @@
     <div data-suisou-layout="stack gap-2">
       {#each list as b (b.did)}
         <div data-suisou-tray data-suisou-item="media">
-          <span data-suisou-item="media-figure">
-            {#if b.avatar}
-              <img src={b.avatar} alt="" data-suisou-item="circle" />
-            {:else}
-              <span data-suisou-item="circle"><User data-suisou-text="fs-16" /></span>
-            {/if}
-          </span>
+          <span data-suisou-item="media-figure"><Avatar src={b.avatar} /></span>
           <span data-suisou-item="media-content">
             <span data-suisou-text="fs-14 fw-500 clamp-1">{b.displayName || b.handle || b.did}</span>
             {#if b.handle && b.displayName}

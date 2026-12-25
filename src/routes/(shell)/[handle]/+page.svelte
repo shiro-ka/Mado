@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Avatar from "$lib/components/ui/Avatar.svelte";
   import LoadFailed from "$lib/components/mado/LoadFailed.svelte";
   import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { profilePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
@@ -42,17 +43,7 @@
 {#snippet profileCard(profile: { handle?: string; displayName?: string; avatar?: string; description?: string } | null, loading = false)}
   {@const displayName = profile?.displayName ?? `@${profile?.handle ?? data.cleanHandle}`}
   <div data-suisou-tray data-suisou-item="media" aria-busy={loading || undefined} inert={loading}>
-    {#if profile?.avatar}
-      <img
-        data-suisou-item="circle large media-figure"
-        src={profile.avatar}
-        alt={profile.handle}
-      />
-    {:else}
-      <div data-suisou-item="circle large media-figure">
-        {(profile?.handle ?? data.cleanHandle)[0]?.toUpperCase() ?? "?"}
-      </div>
-    {/if}
+    <Avatar src={profile?.avatar} handle={profile?.handle ?? data.cleanHandle} alt={profile?.handle} size="large" figure />
     <div data-suisou-item="media-content">
       <h1 data-suisou-text="fs-20 fw-700">{displayName}</h1>
       <p data-suisou-text="fs-14" data-suisou="note">@{profile?.handle ?? data.cleanHandle}</p>

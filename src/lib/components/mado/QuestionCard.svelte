@@ -1,6 +1,7 @@
 <script lang="ts">
   import { failureText, markHandled, markUnhandled, blockSender, deleteKoe } from "$lib/api.js";
-  import { User, ChevronRight, Archive, ArchiveRestore, EllipsisVertical, Ban, Trash2 } from "lucide-svelte";
+  import { ChevronRight, Archive, ArchiveRestore, EllipsisVertical, Ban, Trash2 } from "lucide-svelte";
+  import Avatar from "$lib/components/ui/Avatar.svelte";
   import MadoIcon from "$lib/components/ui/MadoIcon.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import AnswerForm from "$lib/components/mado/AnswerForm.svelte";
@@ -65,13 +66,7 @@
     <span data-suisou-tray="bleed" data-suisou="bd-bottom py-1 px-2 note" data-suisou-text="fs-12 clamp-1">{question.boxTitle}</span>
   {/if}
   <a href={question.href} data-suisou-item="media" data-suisou-tray="stretch">
-    <span data-suisou-item="media-figure">
-      {#if question.senderAvatar}
-        <img src={question.senderAvatar} alt="" data-suisou-item="circle" />
-      {:else}
-        <span data-suisou-item="circle"><User data-suisou-text="fs-16" /></span>
-      {/if}
-    </span>
+    <span data-suisou-item="media-figure"><Avatar src={question.senderAvatar} /></span>
 
     <div data-suisou-item="media-content">
       <span data-suisou-layout="row between">
@@ -98,13 +93,7 @@
       {/if}
       {#each shownAnswers as a}
         <div data-suisou-item="media" data-suisou="mt-2">
-          <span data-suisou-item="media-figure">
-            {#if ownerAvatar}
-              <img src={ownerAvatar} alt="" data-suisou-item="circle small" />
-            {:else}
-              <span data-suisou-item="circle small"><User data-suisou-text="fs-12" /></span>
-            {/if}
-          </span>
+          <span data-suisou-item="media-figure"><Avatar src={ownerAvatar} size="small" /></span>
           <span data-suisou-item="media-content"><span data-suisou-text="fs-14 clamp-2 pre-line">{a}</span></span>
         </div>
       {/each}

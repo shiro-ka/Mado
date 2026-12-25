@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { User, ChevronRight } from "lucide-svelte";
+  import Avatar from "$lib/components/ui/Avatar.svelte";
+  import { ChevronRight } from "lucide-svelte";
   import { formatDate } from "$lib/date.js";
   import { truncate } from "$lib/text.js";
   import type { SentItem } from "$lib/types.js";
@@ -18,18 +19,10 @@
   const name = $derived(item.ownerDisplayName || item.ownerHandle);
 </script>
 
-{#snippet circle(src: string | undefined, size: string)}
-  {#if src}
-    <img {src} alt="" data-suisou-item="circle {size}" />
-  {:else}
-    <span data-suisou-item="circle {size}"><User data-suisou-text={size === "small" ? "fs-12" : "fs-16"} /></span>
-  {/if}
-{/snippet}
-
 {#snippet content()}
   <div data-suisou-item="media-content">
     <div data-suisou-item="media">
-      <span data-suisou-item="media-figure">{@render circle(selfAvatar, "small")}</span>
+      <span data-suisou-item="media-figure"><Avatar src={selfAvatar} size="small" /></span>
       <span data-suisou-item="media-content">
         <span data-suisou-text="fs-14 clamp-2 pre-line" data-suisou="note">{truncate(item.body, 120)}</span>
       </span>
@@ -39,7 +32,7 @@
     {/if}
     {#each shownAnswers as a}
       <div data-suisou-item="media" data-suisou="mt-2">
-        <span data-suisou-item="media-figure">{@render circle(item.ownerAvatar, "")}</span>
+        <span data-suisou-item="media-figure"><Avatar src={item.ownerAvatar} /></span>
         <div data-suisou-item="media-content">
           <span data-suisou-text="fs-14 fw-500 clamp-1">{name ?? "窓のオーナー"}</span>
           <span data-suisou-text="clamp-2 pre-line">{a}</span>
@@ -52,7 +45,7 @@
 <div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" aria-busy={loading || undefined} inert={loading}>
   <div data-suisou-tray="bleed" data-suisou="bd-bottom py-1 px-2" data-suisou-layout="row between">
     <span data-suisou-layout="row gap-1 grow">
-      {@render circle(item.ownerAvatar, "small")}
+      <Avatar src={item.ownerAvatar} size="small" />
       {#if name}
         <span data-suisou-text="fs-12 fw-500 clamp-1">{name}</span>
       {:else}
