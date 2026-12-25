@@ -1,7 +1,3 @@
-.doc {
-  line-height: calc(var(--suisou-type-lh) + 0.25rem);
-}
-
 ::selection {
   background: var(--suisou-color-accent-tint);
   color: var(--suisou-color-text);

@@ -126,7 +126,7 @@
         </div>
       {/if}
 
-      <p data-suisou-text="fs-16 pre-line" class="doc">{data.question.body}</p>
+      <p data-suisou-text="fs-16 pre-line typeset">{data.question.body}</p>
 
       <div data-suisou-layout="row gap-1">
         {#if data.isOwner}
@@ -146,10 +146,10 @@
         <div data-suisou-tray data-suisou-layout="stack">
           <div data-suisou-layout="row">
             <MessageCircle data-suisou-text="fs-16" data-suisou="accent" />
-            <span data-suisou-text="fs-12 fw-500" data-suisou="note">返信</span>
-            <span data-suisou-text="fs-12" data-suisou="note" class="date">{formatDateFull(answer.createdAt)}</span>
+            <span data-suisou-text="fs-12 fw-500" data-suisou="note" data-suisou-layout="grow">返信</span>
+            <span data-suisou-text="fs-12" data-suisou="note">{formatDateFull(answer.createdAt)}</span>
           </div>
-          <p data-suisou-text="fs-14 pre-line" class="doc">{answer.body}</p>
+          <p data-suisou-text="fs-14 pre-line typeset">{answer.body}</p>
         </div>
       {/each}
     </div>
@@ -185,8 +185,5 @@
 <style>
   .card {
     overflow: hidden;
-  }
-  .date {
-    margin-inline-start: auto;
   }
 </style>

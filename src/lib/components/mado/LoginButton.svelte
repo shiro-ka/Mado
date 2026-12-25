@@ -72,7 +72,8 @@
     id={dialogId}
     closedby={busy === "handle" ? "none" : "any"}
     data-suisou-tray
-    data-suisou="p-4" class="dialog"
+    data-suisou="p-4"
+    data-suisou-text="start"
   >
     <form onsubmit={handleSubmit} data-suisou-layout="stack gap-3">
       <p data-suisou-text="fs-14">Bluesky以外のサーバーにアカウントがある場合は、ハンドルを入力してください。</p>
@@ -99,9 +100,3 @@
     </form>
   </dialog>
 {/if}
-
-<style>
-  .dialog {
-    text-align: start;
-  }
-</style>

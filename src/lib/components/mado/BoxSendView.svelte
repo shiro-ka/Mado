@@ -29,7 +29,7 @@
 <div data-suisou-layout="stack" class="summary">
   <p data-suisou-text="fs-20 fw-700 break">{box.title}</p>
   {#if box.description}
-    <p data-suisou-text="fs-14 pre-line" data-suisou="note" class="doc">{box.description}</p>
+    <p data-suisou-text="fs-14 pre-line typeset" data-suisou="note">{box.description}</p>
   {/if}
 </div>
 {/snippet}
@@ -50,7 +50,7 @@
       <span data-suisou-item="square"><LogIn data-suisou-text="fs-20" data-suisou="accent" /></span>
       <div data-suisou-layout="stack gap-1 center">
         <p data-suisou-text="fs-14 fw-700">声を送るにはログインが必要です</p>
-        <p data-suisou-text="fs-12" data-suisou="note" class="doc">
+        <p data-suisou-text="fs-12 typeset" data-suisou="note">
           Blueskyアカウントでログインして声を送りましょう。
           声の送り主は、窓のオーナーだけに表示されます。
         </p>

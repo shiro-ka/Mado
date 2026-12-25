@@ -72,7 +72,7 @@
         <Bell data-suisou-item="media-figure" data-suisou-text="fs-20" data-suisou="accent" />
         <span data-suisou-item="media-content">
           <span data-suisou-text="fs-16 fw-700">新着をDMで受け取る</span>
-          <span data-suisou-text="fs-14" data-suisou="note" class="doc">
+          <span data-suisou-text="fs-14 typeset" data-suisou="note">
             Mado公式（@{data.official?.handle}）から、新しい声が届いたときにDMでお知らせします。
           </span>
         </span>
@@ -96,7 +96,7 @@
         <div data-suisou-layout="stack" data-suisou="bd-top p-3">
           <div data-suisou-item="media">
             <AlertCircle data-suisou-item="media-figure" data-suisou-text="fs-20" data-suisou="note" />
-            <p data-suisou-item="media-content" data-suisou-text="fs-14" data-suisou="note" class="doc">
+            <p data-suisou-item="media-content" data-suisou-text="fs-14 typeset" data-suisou="note">
               {#if followed === null}
                 公式アカウントをフォローしているか確かめられませんでした。DMで通知を受け取るには、公式アカウントのフォローが必要です。
               {:else}

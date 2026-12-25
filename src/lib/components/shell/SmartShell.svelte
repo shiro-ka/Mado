@@ -21,15 +21,9 @@
 {:else}
   <div data-suisou-layout="stack gap-0" data-suisou="min-screen">
     <Header />
-    <main data-suisou-layout="stack" class="main">
+    <main data-suisou-layout="stack grow">
       {@render children()}
     </main>
     <Footer {officialHandle} />
   </div>
 {/if}
-
-<style>
-  .main {
-    flex: 1 0 auto;
-  }
-</style>

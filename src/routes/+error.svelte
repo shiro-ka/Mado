@@ -17,7 +17,7 @@
     <span data-suisou-item="square"><AlertCircle data-suisou-text="fs-20" data-suisou="error" /></span>
     <div data-suisou-layout="stack center">
       <h1 data-suisou-text="fs-32 fw-700">{status}</h1>
-      <p data-suisou-text="fs-14" data-suisou="note" class="doc">
+      <p data-suisou-text="fs-14 typeset" data-suisou="note">
         {#if isNotFound}
           お探しのページは見つかりませんでした。<br />URLが間違っているか、削除された可能性があります。
         {:else}

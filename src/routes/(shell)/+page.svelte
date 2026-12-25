@@ -14,15 +14,9 @@
 <OgMeta title="Mado" description={CATCHPHRASE} url={`${page.url.origin}/`} image={`${page.url.origin}/og/site`} />
 
 {#if page.url.searchParams.has("login_error")}
-  <div data-suisou="container" class="error">
+  <div data-suisou="container px-3 mt-4">
     <ErrorNotice>ログインできませんでした。もう一度お試しください。</ErrorNotice>
   </div>
 {/if}
 
 <LandingContent />
-
-<style>
-  .error {
-    padding: var(--suisou-space-4) var(--suisou-space-3) 0;
-  }
-</style>

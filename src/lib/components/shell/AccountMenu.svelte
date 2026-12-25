@@ -25,7 +25,7 @@
   </span>
 {/snippet}
 
-<div data-suisou-layout="stack" data-suisou="p-2" class="card">
+<div data-suisou-layout="stack" data-suisou="p-2">
   <button
     type="button"
     data-suisou-button="block"
@@ -66,11 +66,7 @@
 </div>
 
 <style>
-  .card {
-    flex: none;
-  }
   .who {
-    min-width: 0;
     text-align: start;
   }
 </style>
