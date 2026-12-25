@@ -97,7 +97,7 @@
   {#if saveError}
     <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
       <AlertCircle data-suisou-text="fs-16" />
-      保存に失敗しました。時間をおいて再試行してください。
+      保存に失敗しました。時間をおいてもう一度お試しください。
     </p>
   {/if}
 

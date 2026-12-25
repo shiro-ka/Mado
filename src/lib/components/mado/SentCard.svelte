@@ -41,7 +41,7 @@
       <div data-suisou-item="media" data-suisou="mt-2">
         <span data-suisou-item="media-figure">{@render circle(item.ownerAvatar, "")}</span>
         <div data-suisou-item="media-content">
-          <span data-suisou-text="fs-14 fw-500 clamp-1">{name ?? "窓の持ち主"}</span>
+          <span data-suisou-text="fs-14 fw-500 clamp-1">{name ?? "窓のオーナー"}</span>
           <span data-suisou-text="clamp-2 pre-line">{a}</span>
         </div>
       </div>
@@ -56,7 +56,7 @@
       {#if name}
         <span data-suisou-text="fs-12 fw-500 clamp-1" class="name">{name}</span>
       {:else}
-        <span data-suisou-text="fs-12" data-suisou="note">窓の持ち主不明</span>
+        <span data-suisou-text="fs-12" data-suisou="note">窓のオーナーが分かりません</span>
       {/if}
       {#if item.boxTitle}
         <span data-suisou-text="fs-12" data-suisou="note">·</span>

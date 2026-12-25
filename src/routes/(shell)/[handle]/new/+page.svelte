@@ -45,7 +45,7 @@
         bind:description={fields.description}
         bind:slug={fields.slug}
         cleanHandle={data.cleanHandle}
-        slugFallback="(空欄だと自動で決まるよ)"
+        slugFallback="(空欄なら自動で決まります)"
         disabled={submitting}
       />
 
@@ -64,7 +64,7 @@
           disabled={!ready}
         >
           {#snippet leftIcon()}<Plus />{/snippet}
-          作成する
+          窓を開ける
         </Button>
       </div>
     </form>

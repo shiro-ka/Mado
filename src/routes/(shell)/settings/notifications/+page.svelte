@@ -30,7 +30,7 @@
       await followOfficial();
       followed = true;
     } catch (err) {
-      followError = failureText(err, "フォローに失敗しました。時間をおいて再試行してください。");
+      followError = failureText(err, "フォローに失敗しました。時間をおいてもう一度お試しください。");
     } finally {
       followBusy = false;
     }
@@ -92,7 +92,7 @@
       {#if toggleError}
         <p data-suisou-layout="row" data-suisou-text="fs-12" data-suisou="error p-3" role="alert">
           <AlertCircle data-suisou-text="fs-16" />
-          設定の保存に失敗しました。時間をおいて再試行してください。
+          設定の保存に失敗しました。時間をおいてもう一度お試しください。
         </p>
       {/if}
 
@@ -121,7 +121,7 @@
               target="_blank"
               rel="noopener noreferrer"
             >
-              bsky.appで開く
+              Blueskyで開く
               <BlueskyIcon data-suisou-text="fs-16" />
             </a>
           </div>

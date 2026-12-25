@@ -67,7 +67,7 @@
     {#if crosspostFailed}
       <p data-suisou-layout="row" data-suisou-text="fs-14" data-suisou="warning">
         <AlertCircle />
-        Blueskyへの転載は失敗しました
+        Blueskyにポストできませんでした
       </p>
     {:else if crosspostLink}
       <a
@@ -78,14 +78,14 @@
         rel="noopener noreferrer"
       >
         <BlueskyIcon />
-        Blueskyの投稿を見る
+        Blueskyのポストを見る
       </a>
     {/if}
   {/snippet}
   {#snippet options(busy)}
     <label data-suisou-layout="row" class="check">
       <input type="checkbox" bind:checked={crosspost} disabled={busy} />
-      <span data-suisou-text="fs-12" data-suisou="note">Bskyにもポスト</span>
+      <span data-suisou-text="fs-12" data-suisou="note">Blueskyにもポスト</span>
     </label>
   {/snippet}
 </PostForm>

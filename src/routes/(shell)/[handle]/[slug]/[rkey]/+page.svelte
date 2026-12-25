@@ -1,6 +1,6 @@
 <script lang="ts">
   import OgMeta from "$lib/components/shell/OgMeta.svelte";
-  import { failureText, markHeard, markSentRead, markUnheard } from "$lib/api.js";
+  import { failureText, markHandled, markSentRead, markUnhandled } from "$lib/api.js";
   import { boxPath, koePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
   import { ArrowLeft, User, Lock, MessageCircle, Archive, ArchiveRestore } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
@@ -24,16 +24,16 @@
 
   let toggling = $state(false);
   let toggleFailed = $state<string | null>(null);
-  async function toggleHeard() {
+  async function toggleHandled() {
     if (!data.isOwner) return;
     toggling = true;
     toggleFailed = null;
     const wasHandled = data.handled;
     try {
-      await (wasHandled ? markUnheard : markHeard)(data.question.rkey);
+      await (wasHandled ? markUnhandled : markHandled)(data.question.rkey);
       await invalidateAll();
     } catch (err) {
-      toggleFailed = failureText(err, wasHandled ? "未読に戻せませんでした" : "既読にできませんでした");
+      toggleFailed = failureText(err, wasHandled ? "新しい声に戻せませんでした" : "聞いた声にできませんでした");
     } finally {
       toggling = false;
     }
@@ -110,7 +110,7 @@
             {:else if data.senderDid}
               <p data-suisou-text="fs-12" data-suisou="note"><code>{data.senderDid}</code></p>
             {:else}
-              <p data-suisou-text="fs-14" data-suisou="note">送信者情報なし</p>
+              <p data-suisou-text="fs-14" data-suisou="note">声の送り主が分かりません</p>
             {/if}
           </div>
           {#if data.senderProfile}
@@ -121,7 +121,7 @@
               href={bskyProfileUrl(data.senderProfile.handle)}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Bluesky のプロフィールを開く"
+              aria-label="Blueskyのプロフィールを開く"
             >
               <BlueskyIcon />
             </Button>
@@ -167,9 +167,9 @@
     </div>
 
     <div data-suisou-layout="row end wrap">
-      <Button variant="ghost" loading={toggling} onclick={toggleHeard}>
+      <Button variant="ghost" loading={toggling} onclick={toggleHandled}>
         {#snippet leftIcon()}{#if data.handled}<ArchiveRestore />{:else}<Archive />{/if}{/snippet}
-        {data.handled ? "未読に戻す" : "既読にする"}
+        {data.handled ? "新しい声に戻す" : "聞いた声にする"}
       </Button>
       {#if data.senderDid}
         <BlockButton senderDid={data.senderDid} isBlocked={data.senderBlocked} />

@@ -28,7 +28,7 @@ export const POST: RequestHandler = async ({ request, cookies, platform, locals 
 
     const ip = request.headers.get("cf-connecting-ip");
     if (ip && (await locals.store.hitLimit(`login:${await clientKey(ip)}`, LOGIN_WINDOW_SECONDS)) > LOGIN_MAX_PER_WINDOW) {
-      return jsonError(429, "ログインの試行が多すぎます。しばらく待ってからお試しください");
+      return jsonError(429, "ログインの試行が多すぎます。しばらく待ってからもう一度お試しください");
     }
 
     const { handle, next, addAccount } = data;

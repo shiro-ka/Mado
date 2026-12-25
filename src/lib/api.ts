@@ -33,11 +33,11 @@ export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-export function markHeard(rkey: string) {
+export function markHandled(rkey: string) {
   return call(`/api/questions/${rkey}/handled`, "POST");
 }
 
-export function markUnheard(rkey: string) {
+export function markUnhandled(rkey: string) {
   return call(`/api/questions/${rkey}/handled`, "DELETE");
 }
 

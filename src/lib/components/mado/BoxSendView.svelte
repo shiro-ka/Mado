@@ -3,7 +3,6 @@
   import OwnerLine from "$lib/components/mado/OwnerLine.svelte";
   import SendQuestionForm from "$lib/components/mado/SendQuestionForm.svelte";
   import LoginButton from "$lib/components/shell/LoginButton.svelte";
-  import { boxStatus } from "$lib/boxStatus.js";
   import type { QuestionBox } from "$lib/../types/index.js";
 
   interface OwnerProfile {
@@ -24,15 +23,11 @@
 
   let { box, ownerProfile, cleanHandle, canReceive, session, embedded = false, loading = false }: Props = $props();
 
-  const status = $derived(boxStatus(box, canReceive));
 </script>
 
 {#snippet summary()}
 <div data-suisou-layout="stack" class="summary">
-  <div data-suisou-layout="row wrap">
-    <p data-suisou-text="fs-20 fw-700 break" class="title">{box.title}</p>
-    <span data-suisou-item="tag" data-suisou={status.tone}>{status.label}</span>
-  </div>
+  <p data-suisou-text="fs-20 fw-700 break">{box.title}</p>
   {#if box.description}
     <p data-suisou-text="fs-14 pre-line" data-suisou="note" class="doc">{box.description}</p>
   {/if}
@@ -57,7 +52,7 @@
         <p data-suisou-text="fs-14 fw-700">声を送るにはログインが必要です</p>
         <p data-suisou-text="fs-12" data-suisou="note" class="doc">
           Blueskyアカウントでログインして声を送りましょう。
-          送り主はオーナーのみに開示されます。
+          声の送り主は、窓のオーナーだけに表示されます。
         </p>
       </div>
       <div data-suisou-layout="stack gap-1 center">
@@ -105,9 +100,5 @@
 <style>
   .summary {
     padding: var(--suisou-space-3) var(--suisou-space-4) var(--suisou-space-4);
-  }
-  .title {
-    flex: 0 1 auto;
-    min-width: 0;
   }
 </style>

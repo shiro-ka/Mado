@@ -1,7 +1,6 @@
 <script lang="ts">
   import { MessageCircle, ChevronRight, Pin } from "lucide-svelte";
   import { boxPath } from "$lib/urls.js";
-  import { boxStatus } from "$lib/boxStatus.js";
   import type { QuestionBox } from "$lib/../types/index.js";
 
   interface Props {
@@ -14,7 +13,7 @@
 
   let { box, ownerHandle, isMain = false, canReceive = true, loading = false }: Props = $props();
 
-  const status = $derived(boxStatus(box, canReceive));
+  const stopped = $derived(!box.isOpen || !canReceive);
 
   const href = $derived(boxPath(ownerHandle, box.slug));
 </script>
@@ -35,15 +34,19 @@
     </div>
   </div>
 
-  <div data-suisou-layout="row wrap">
-    {#if isMain}
-      <span data-suisou-item="tag" data-suisou="accent">
-        <Pin />
-        メイン
-      </span>
-    {/if}
-    <span data-suisou-item="tag" data-suisou={status.tone}>{status.label}</span>
-  </div>
+  {#if isMain || stopped}
+    <div data-suisou-layout="row wrap">
+      {#if isMain}
+        <span data-suisou-item="tag" data-suisou="accent">
+          <Pin />
+          メイン
+        </span>
+      {/if}
+      {#if stopped}
+        <span data-suisou-item="tag">受付停止</span>
+      {/if}
+    </div>
+  {/if}
 </a>
 
 <style>

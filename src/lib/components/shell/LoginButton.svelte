@@ -67,19 +67,19 @@
   {#if block}
     <button type="button" data-suisou-button="block" disabled={loading !== null} onclick={() => login("bsky")}>
       {@render leftIcon?.()}
-      {label ?? "Bluesky でログイン"}
+      {label ?? "Blueskyでログイン"}
     </button>
   {:else}
-    <Button loading={loading === "bsky"} disabled={loading !== null} onclick={() => login("bsky")} {...rest}>{label ?? "Bluesky でログイン"}</Button>
+    <Button loading={loading === "bsky"} disabled={loading !== null} onclick={() => login("bsky")} {...rest}>{label ?? "Blueskyでログイン"}</Button>
   {/if}
 {:else}
   {#if block}
     <button type="button" data-suisou-button="block" commandfor={dialogId} command="show-modal">
       {@render leftIcon?.()}
-      {label ?? "ほかのサーバーのアカウントでログイン"}
+      {label ?? "ほかのサーバーでログイン"}
     </button>
   {:else}
-    <Button variant="ghost" commandfor={dialogId} command="show-modal" {...rest}>{label ?? "ほかのサーバーのアカウントでログイン"}</Button>
+    <Button variant="ghost" commandfor={dialogId} command="show-modal" {...rest}>{label ?? "ほかのサーバーでログイン"}</Button>
   {/if}
 
   <dialog
@@ -89,7 +89,7 @@
     data-suisou="p-4" class="dialog"
   >
     <form onsubmit={handleSubmit} data-suisou-layout="stack gap-3">
-      <p data-suisou-text="fs-14">Bluesky 以外のサーバーにアカウントがある場合は、ハンドルを入力してください。</p>
+      <p data-suisou-text="fs-14">Bluesky以外のサーバーにアカウントがある場合は、ハンドルを入力してください。</p>
       <Input
         label="ハンドル"
         placeholder="yourname.example.com"

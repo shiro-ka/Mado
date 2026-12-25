@@ -74,7 +74,7 @@
         ? "本当にブロックしますか？"
         : state === "block-error"
           ? "再試行"
-          : "送信者をブロック"}
+          : "声の送り主をブロック"}
     </Button>
     {#if state === "confirm"}
       <Button variant="ghost" onclick={() => (state = "idle")}>キャンセル</Button>

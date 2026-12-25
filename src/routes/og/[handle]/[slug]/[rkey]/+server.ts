@@ -3,7 +3,7 @@ import { getKoeRecord, findBoxBySlug } from "$lib/atproto/index.js";
 import { renderOg, koeCardHtml, loadOgOwner, OG_CACHE_SHORT, OG_NO_STORE } from "$lib/og";
 import { truncate } from "$lib/text.js";
 
-const FALLBACK_TEXT = "匿名の声が届きました";
+const FALLBACK_TEXT = "半匿名の声が届きました";
 
 export const GET: RequestHandler = async ({ params, platform, locals }) => {
   const owner = await loadOgOwner(params.handle, locals.store);

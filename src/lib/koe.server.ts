@@ -88,11 +88,11 @@ export async function handleSendKoe(
 
   if ((await take(dedupeKey, RATE_BOX_TTL)) !== 1) {
     await release();
-    return refuse(429, "同じ声を送信したばかりです。しばらく待ってから再送してください。");
+    return refuse(429, "同じ声を送信したばかりです。しばらく待ってからもう一度お試しください。");
   }
   if ((await take(boxKey, RATE_BOX_TTL)) > 1) {
     await release();
-    return refuse(429, "送信が多すぎます。しばらく待ってから再試行してください");
+    return refuse(429, "送信が多すぎます。しばらく待ってからもう一度お試しください");
   }
 
   const checked = await profilePromise;
@@ -106,7 +106,7 @@ export async function handleSendKoe(
 
   if ((await take(globalKey, RATE_GLOBAL_TTL)) > 5) {
     await release();
-    return refuse(429, "送信が多すぎます。しばらく待ってから再試行してください");
+    return refuse(429, "送信が多すぎます。しばらく待ってからもう一度お試しください");
   }
 
   const ownerFetch = await ownerSessionPromise;

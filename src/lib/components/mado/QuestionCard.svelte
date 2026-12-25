@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { failureText, markHeard, markUnheard, blockSender, deleteKoe } from "$lib/api.js";
+  import { failureText, markHandled, markUnhandled, blockSender, deleteKoe } from "$lib/api.js";
   import { User, ChevronRight, Archive, ArchiveRestore, EllipsisVertical, Ban, Trash2 } from "lucide-svelte";
   import MadoIcon from "$lib/components/ui/MadoIcon.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -10,45 +10,45 @@
 
   interface Props {
     question: InboxItem;
-    heard: boolean;
+    handled: boolean;
     ownerAvatar?: string;
     showNewTag?: boolean;
     showBoxTitle?: boolean;
     sentAnswers?: string[];
     onReplied?: (answerBody: string) => void;
-    onThrough?: () => void;
-    onUnheard?: () => void;
+    onDone?: () => void;
+    onReopen?: () => void;
     onBlocked?: (senderDid: string) => void;
     onDeleted?: () => void;
     loading?: boolean;
   }
 
-  let { question, heard, ownerAvatar, sentAnswers = [], showNewTag = false, showBoxTitle = true, onReplied, onThrough, onUnheard, onBlocked, onDeleted, loading = false }: Props = $props();
+  let { question, handled, ownerAvatar, sentAnswers = [], showNewTag = false, showBoxTitle = true, onReplied, onDone, onReopen, onBlocked, onDeleted, loading = false }: Props = $props();
 
   let replying = $state(false);
   const answers = $derived([...question.answers, ...sentAnswers]);
   const shownAnswers = $derived(answers.slice(-2));
   const hiddenAnswers = $derived(answers.length - shownAnswers.length);
   let confirm = $state<"block" | "delete" | null>(null);
-  let busy = $state<"through" | "unheard" | "block" | "delete" | null>(null);
+  let busy = $state<"done" | "open" | "block" | "delete" | null>(null);
   let failed = $state<string | null>(null);
 
   const name = $derived(question.senderDisplayName || question.senderHandle);
 
-  async function run(kind: "through" | "unheard" | "block" | "delete") {
+  async function run(kind: "done" | "open" | "block" | "delete") {
     busy = kind;
     failed = null;
     try {
-      if (kind === "through") await markHeard(question.rkey);
-      else if (kind === "unheard") await markUnheard(question.rkey);
+      if (kind === "done") await markHandled(question.rkey);
+      else if (kind === "open") await markUnhandled(question.rkey);
       else if (kind === "block") await blockSender(question.senderDid!);
       else await deleteKoe(question.rkey);
-      if (kind === "through") onThrough?.();
-      else if (kind === "unheard") onUnheard?.();
+      if (kind === "done") onDone?.();
+      else if (kind === "open") onReopen?.();
       else if (kind === "block") onBlocked?.(question.senderDid!);
       else onDeleted?.();
     } catch (err) {
-      failed = failureText(err, { through: "既読にできませんでした", unheard: "未読に戻せませんでした", block: "ブロックできませんでした", delete: "削除できませんでした" }[kind]);
+      failed = failureText(err, { done: "聞いた声にできませんでした", open: "新しい声に戻せませんでした", block: "ブロックできませんでした", delete: "削除できませんでした" }[kind]);
     } finally {
       busy = null;
     }
@@ -82,7 +82,7 @@
               <span data-suisou-text="fs-12 clamp-1" data-suisou="note" class="handle">@{question.senderHandle}</span>
             {/if}
           {:else}
-            <span data-suisou-text="fs-14" data-suisou="note">送り主不明</span>
+            <span data-suisou-text="fs-14" data-suisou="note">声の送り主が分かりません</span>
           {/if}
         </span>
         <span data-suisou-layout="row gap-1">
@@ -118,15 +118,15 @@
       {#snippet leftIcon()}<MadoIcon data-suisou="accent" />{/snippet}
       返信する
     </Button>
-    {#if heard}
-      <Button variant="ghost" loading={busy === "unheard"} onclick={() => run("unheard")}>
+    {#if handled}
+      <Button variant="ghost" loading={busy === "open"} onclick={() => run("open")}>
         {#snippet leftIcon()}<ArchiveRestore />{/snippet}
-        未読に戻す
+        新しい声に戻す
       </Button>
     {:else}
-      <Button variant="ghost" loading={busy === "through"} onclick={() => run("through")}>
+      <Button variant="ghost" loading={busy === "done"} onclick={() => run("done")}>
         {#snippet leftIcon()}<Archive />{/snippet}
-        既読にする
+        聞いた声にする
       </Button>
     {/if}
     <Button

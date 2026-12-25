@@ -1,6 +1,6 @@
 <script lang="ts">
   import LoadFailed from "$lib/components/mado/LoadFailed.svelte";
-  import { failureText, markUnheard } from "$lib/api.js";
+  import { failureText, markUnhandled } from "$lib/api.js";
   import { Inbox } from "lucide-svelte";
   import { page } from "$app/state";
   import { untrack } from "svelte";
@@ -26,8 +26,8 @@
     { key: "all", label: "すべて" },
   ];
 
-  type Handled = "replied" | "through" | "unheard";
-  const handled = new SvelteMap<string, Handled>();
+  type LocalState = "replied" | "done" | "open";
+  const localState = new SvelteMap<string, LocalState>();
   let undoing = $state<string | null>(null);
   const sentAnswers = new SvelteMap<string, string[]>();
   const deleted = new SvelteSet<string>();
@@ -36,39 +36,39 @@
   $effect.pre(() => {
     inbox;
     untrack(() => {
-      handled.clear();
+      localState.clear();
       sentAnswers.clear();
       deleted.clear();
       blocked.clear();
     });
   });
 
-  function setHandled(rkey: string, kind: Handled) {
-    handled.set(rkey, kind);
+  function setLocalState(rkey: string, kind: LocalState) {
+    localState.set(rkey, kind);
   }
 
-  function isHeard(q: { rkey: string; handled: boolean }) {
-    const kind = handled.get(q.rkey);
-    return kind ? kind !== "unheard" : q.handled;
+  function isHandled(q: { rkey: string; handled: boolean }) {
+    const kind = localState.get(q.rkey);
+    return kind ? kind !== "open" : q.handled;
   }
 
-  const settled = $derived.by(() => {
+  const handledInTab = $derived.by(() => {
     tab;
-    return untrack(() => new Map([...handled].map(([rkey, kind]) => [rkey, kind !== "unheard"])));
+    return untrack(() => new Map([...localState].map(([rkey, kind]) => [rkey, kind !== "open"])));
   });
 
-  function inHeardTab(q: { rkey: string; handled: boolean }) {
-    return settled.get(q.rkey) ?? q.handled;
+  function inHandledTab(q: { rkey: string; handled: boolean }) {
+    return handledInTab.get(q.rkey) ?? q.handled;
   }
 
   let undoFailed = $state<{ rkey: string; text: string } | null>(null);
 
-  async function undoThrough(rkey: string) {
+  async function undoDone(rkey: string) {
     undoing = rkey;
     undoFailed = null;
     try {
-      await markUnheard(rkey);
-      setHandled(rkey, "unheard");
+      await markUnhandled(rkey);
+      setLocalState(rkey, "open");
     } catch (err) {
       undoFailed = { rkey, text: failureText(err, "取り消せませんでした") };
     } finally {
@@ -90,18 +90,18 @@
   </div>
   <div data-suisou-layout="stack gap-3" class="items">
     {#each placeholderQuestions(4) as question}
-      <QuestionCard {question} heard={false} {showBoxTitle} loading />
+      <QuestionCard {question} handled={false} {showBoxTitle} loading />
     {/each}
   </div>
 {:then inbox}
   {@const allQuestions = inbox.allQuestions.filter(
     (q) => !deleted.has(q.rkey) && !(q.senderDid && blocked.has(q.senderDid)),
   )}
-  {@const newCount = allQuestions.filter((q) => !isHeard(q)).length}
-  {@const heardCount = allQuestions.length - newCount}
+  {@const newCount = allQuestions.filter((q) => !isHandled(q)).length}
+  {@const handledCount = allQuestions.length - newCount}
   {@const filtered = allQuestions.filter((q) => {
-    if (tab === "new") return !inHeardTab(q);
-    if (tab === "heard") return inHeardTab(q);
+    if (tab === "new") return !inHandledTab(q);
+    if (tab === "heard") return inHandledTab(q);
     return true;
   })}
 
@@ -116,7 +116,7 @@
         {#if t.key === "new"}
           <span data-suisou-item="tag" data-suisou="accent">{newCount}</span>
         {:else if t.key === "heard"}
-          <span data-suisou-item="tag">{heardCount}</span>
+          <span data-suisou-item="tag">{handledCount}</span>
         {/if}
       </a>
     {/each}
@@ -138,10 +138,10 @@
     {#key tab}
       <div data-suisou-layout="stack gap-3" class="items">
         {#each filtered as question (question.rkey)}
-          {#if tab === "new" && handled.get(question.rkey) === "through"}
+          {#if tab === "new" && localState.get(question.rkey) === "done"}
             <div data-suisou-tray data-suisou-layout="row between" data-suisou="py-1">
-              <span data-suisou-text="fs-14" data-suisou="note">既読にしました</span>
-              <Button variant="ghost" loading={undoing === question.rkey} onclick={() => undoThrough(question.rkey)}>取り消す</Button>
+              <span data-suisou-text="fs-14" data-suisou="note">聞いた声にしました</span>
+              <Button variant="ghost" loading={undoing === question.rkey} onclick={() => undoDone(question.rkey)}>取り消す</Button>
             </div>
             {#if undoFailed?.rkey === question.rkey}
               <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{undoFailed.text}</p>
@@ -149,17 +149,17 @@
           {:else}
             <QuestionCard
               {question}
-              heard={isHeard(question)}
+              handled={isHandled(question)}
               {ownerAvatar}
               {showBoxTitle}
-              showNewTag={tab !== "new" && !isHeard(question)}
+              showNewTag={tab !== "new" && !isHandled(question)}
               sentAnswers={sentAnswers.get(question.rkey)}
               onReplied={(answerBody) => {
-                setHandled(question.rkey, "replied");
+                setLocalState(question.rkey, "replied");
                 sentAnswers.set(question.rkey, [...(sentAnswers.get(question.rkey) ?? []), answerBody]);
               }}
-              onThrough={() => setHandled(question.rkey, "through")}
-              onUnheard={() => setHandled(question.rkey, "unheard")}
+              onDone={() => setLocalState(question.rkey, "done")}
+              onReopen={() => setLocalState(question.rkey, "open")}
               onBlocked={(did) => blocked.add(did)}
               onDeleted={() => deleted.add(question.rkey)}
             />

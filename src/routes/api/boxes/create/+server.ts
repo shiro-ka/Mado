@@ -35,7 +35,7 @@ export const POST: RequestHandler = (event) =>
       description: data.description || undefined,
       isOpen: data.isOpen,
     });
-    if (!result) return jsonError(500, "窓の作成に失敗しました");
+    if (!result) return jsonError(500, "窓を開けられませんでした");
 
     return json({ rkey: result.rkey, uri: result.uri, slug });
   });
