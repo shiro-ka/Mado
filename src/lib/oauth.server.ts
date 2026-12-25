@@ -18,6 +18,7 @@ const STORE_RETRIES = 2;
 const LOCK_WAIT_MS = 10_000;
 const LOCK_RETRY_WAIT_MS = 900;
 const STORE_RETRY_WAIT_MS = 1100;
+const FRESH_FOR_MS = 60_000;
 
 function refreshTokenOf(raw: unknown): string | undefined {
   const token = (raw as { tokenSet?: { refresh_token?: unknown } } | undefined)?.tokenSet?.refresh_token;
@@ -192,6 +193,27 @@ async function withStoreLock<T>(store: CloudflareStore, lockKey: string, fn: () 
   throw new Error("timed out waiting for the OAuth lock");
 }
 
+type StoredSession = { tokenSet: { sub: string; expires_at?: string } };
+type ReadOptions = { noCache?: boolean; allowStale?: boolean };
+type SessionGetter = {
+  get(sub: string, options?: ReadOptions): Promise<StoredSession>;
+  getStored(sub: string): Promise<StoredSession | undefined>;
+};
+
+function readFreshWithoutLock(client: OAuthClient): OAuthClient {
+  const getter = (client as unknown as { sessionGetter: SessionGetter }).sessionGetter;
+  const lockedGet = getter.get.bind(getter);
+  getter.get = async (sub, options) => {
+    if (!options?.noCache && !options?.allowStale) {
+      const stored = await getter.getStored(sub);
+      const expiresAt = Date.parse(stored?.tokenSet.expires_at ?? "");
+      if (stored?.tokenSet.sub === sub && expiresAt > Date.now() + FRESH_FOR_MS) return stored;
+    }
+    return lockedGet(sub, options);
+  };
+  return client;
+}
+
 export async function createOAuthClient(
   env: App.Platform["env"],
   store: CloudflareStore,
@@ -203,7 +225,7 @@ export async function createOAuthClient(
 
   const sessionKey = (did: string) => (deviceKey ? store.oauthSessionKey(deviceKey, did) : did);
 
-  return new OAuthClient({
+  return readFreshWithoutLock(new OAuthClient({
     fetch: workerFetch,
     handleResolver: new AtprotoDohHandleResolver({
       dohEndpoint: "https://cloudflare-dns.com/dns-query",
@@ -248,7 +270,7 @@ export async function createOAuthClient(
       update: (k, v) => store.updateOAuthSession(sessionKey(k), v),
       del: (k) => store.delOAuthSession(sessionKey(k)),
     }, sessionEventReporter(env)),
-  });
+  }));
 }
 
 export async function restoreOAuthSession(
