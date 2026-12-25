@@ -34,7 +34,7 @@
   {#if label || showCount || maxGraphemes}
     <div data-suisou-layout="row between">
       {#if label}
-        <label for={inputId} data-suisou-text="fs-14 fw-500" class="label">{label}</label>
+        <label for={inputId} data-suisou-text="fs-14 fw-500">{label}</label>
       {:else}
         <span></span>
       {/if}
@@ -67,9 +67,6 @@
 </div>
 
 <style>
-  .label {
-    color: var(--suisou-color-text);
-  }
   .count {
     color: var(--suisou-color-text-note);
   }

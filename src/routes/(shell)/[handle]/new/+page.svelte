@@ -39,7 +39,7 @@
   <h1 data-suisou-text="fs-24 fw-700" class="heading">窓を開ける</h1>
 
   <div data-suisou-tray data-suisou="p-4">
-    <form onsubmit={handleSubmit} data-suisou-layout="stack gap-4" class="form">
+    <form onsubmit={handleSubmit} data-suisou-layout="stack gap-4">
       <BoxFields
         bind:title={fields.title}
         bind:description={fields.description}

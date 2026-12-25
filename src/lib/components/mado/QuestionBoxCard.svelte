@@ -29,7 +29,7 @@
         <p data-suisou-text="fs-12 clamp-2" data-suisou="note">{box.description}</p>
       {/if}
     </div>
-    <div data-suisou-item="media-tail" data-suisou="note" class="chev">
+    <div data-suisou-item="media-tail" data-suisou="note">
       <ChevronRight data-suisou-text="fs-20" />
     </div>
   </div>

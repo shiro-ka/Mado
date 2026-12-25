@@ -64,7 +64,7 @@
   {#if showBoxTitle && question.boxTitle}
     <span data-suisou-tray="bleed" data-suisou="bd-bottom py-1 px-2 note" data-suisou-text="fs-12 clamp-1">{question.boxTitle}</span>
   {/if}
-  <a href={question.href} data-suisou-item="media" data-suisou-tray="stretch" class="main">
+  <a href={question.href} data-suisou-item="media" data-suisou-tray="stretch">
     <span data-suisou-item="media-figure">
       {#if question.senderAvatar}
         <img src={question.senderAvatar} alt="" data-suisou-item="circle" />
@@ -75,9 +75,9 @@
 
     <div data-suisou-item="media-content">
       <span data-suisou-layout="row between">
-        <span data-suisou-layout="row gap-1 grow" class="who">
+        <span data-suisou-layout="row gap-1 grow">
           {#if name}
-            <span data-suisou-text="fs-14 fw-500 clamp-1" class="name">{name}</span>
+            <span data-suisou-text="fs-14 fw-500 clamp-1">{name}</span>
             {#if question.senderHandle && question.senderDisplayName}
               <span data-suisou-text="fs-12 clamp-1" data-suisou="note" class="handle">@{question.senderHandle}</span>
             {/if}
@@ -97,7 +97,7 @@
         <span data-suisou-text="fs-12" data-suisou="mt-2 note">ほか {hiddenAnswers} 件の返信</span>
       {/if}
       {#each shownAnswers as a}
-        <div data-suisou-item="media" data-suisou="mt-2" class="answer">
+        <div data-suisou-item="media" data-suisou="mt-2">
           <span data-suisou-item="media-figure">
             {#if ownerAvatar}
               <img src={ownerAvatar} alt="" data-suisou-item="circle small" />
@@ -113,7 +113,7 @@
     <span data-suisou-item="media-tail" class="go"><ChevronRight data-suisou="note" /></span>
   </a>
 
-  <div data-suisou-layout="row end gap-1" data-suisou="mt-2" class="actions">
+  <div data-suisou-layout="row end gap-1" data-suisou="mt-2">
     <Button variant="ghost" onclick={() => (replying = !replying)} aria-expanded={replying}>
       {#snippet leftIcon()}<MadoIcon data-suisou="accent" />{/snippet}
       返信する
@@ -176,27 +176,13 @@
   .card:has(.reply:hover) {
     background-image: none;
   }
-  .main {
-    color: var(--suisou-color-text);
-  }
   .reply {
     position: relative;
   }
   .go {
     align-self: center;
   }
-  .who {
-    min-width: 0;
-  }
-  .name {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
   .handle {
     flex: 0 1000 auto;
-    min-width: 0;
-  }
-  .answer {
-    gap: var(--suisou-space-2);
   }
 </style>

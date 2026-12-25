@@ -2,14 +2,6 @@
   line-height: calc(var(--suisou-type-lh) + 0.25rem);
 }
 
-html {
-  background-color: var(--suisou-color-bg);
-}
-
-body {
-  min-height: 100dvh;
-}
-
 ::selection {
   background: var(--suisou-color-accent-tint);
   color: var(--suisou-color-text);

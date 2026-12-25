@@ -88,7 +88,7 @@
       </span>
     {/each}
   </div>
-  <div data-suisou-layout="stack gap-3" class="items">
+  <div data-suisou-layout="stack gap-3">
     {#each placeholderQuestions(4) as question}
       <QuestionCard {question} handled={false} {showBoxTitle} loading />
     {/each}
@@ -138,7 +138,7 @@
     </div>
   {:else}
     {#key tab}
-      <div data-suisou-layout="stack gap-3" class="items">
+      <div data-suisou-layout="stack gap-3">
         {#each filtered as question (question.rkey)}
           {#if tab === "new" && localState.get(question.rkey) === "done"}
             <div data-suisou-tray data-suisou-layout="row between" data-suisou="py-1">

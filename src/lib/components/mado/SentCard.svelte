@@ -28,7 +28,7 @@
 
 {#snippet content()}
   <div data-suisou-item="media-content">
-    <div data-suisou-item="media" class="mine">
+    <div data-suisou-item="media">
       <span data-suisou-item="media-figure">{@render circle(selfAvatar, "small")}</span>
       <span data-suisou-item="media-content">
         <span data-suisou-text="fs-14 clamp-2 pre-line" data-suisou="note">{truncate(item.body, 120)}</span>
@@ -51,10 +51,10 @@
 
 <div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined} inert={loading}>
   <div data-suisou="bd-bottom py-1 px-2" data-suisou-layout="row between">
-    <span data-suisou-layout="row gap-1 grow" class="who">
+    <span data-suisou-layout="row gap-1 grow">
       {@render circle(item.ownerAvatar, "small")}
       {#if name}
-        <span data-suisou-text="fs-12 fw-500 clamp-1" class="name">{name}</span>
+        <span data-suisou-text="fs-12 fw-500 clamp-1">{name}</span>
       {:else}
         <span data-suisou-text="fs-12" data-suisou="note">窓のオーナーが分かりません</span>
       {/if}
@@ -71,36 +71,22 @@
     </span>
   </div>
   {#if item.href}
-    <a href={item.href} data-suisou-item="media" data-suisou="p-2" class="main">
+    <a href={item.href} data-suisou-item="media" data-suisou="p-2">
       {@render content()}
       <span data-suisou-item="media-tail" class="go"><ChevronRight data-suisou="note" /></span>
     </a>
   {:else}
-    <div data-suisou-item="media" data-suisou="p-2" class="main">
+    <div data-suisou-item="media" data-suisou="p-2">
       {@render content()}
     </div>
   {/if}
 </div>
 
 <style>
-  .main {
-    color: var(--suisou-color-text);
-  }
   .go {
     align-self: center;
   }
-  .who {
-    min-width: 0;
-  }
-  .name {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
   .title {
     flex: 0 1000 auto;
-    min-width: 0;
-  }
-  .mine {
-    gap: var(--suisou-space-2);
   }
 </style>

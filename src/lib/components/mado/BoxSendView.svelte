@@ -77,7 +77,7 @@
     </div>
   </div>
 {:else}
-  <div data-suisou-layout="stack gap-3" class="view">
+  <div data-suisou-layout="stack gap-3">
     <h1 data-suisou-text="fs-24 fw-700">声を送る</h1>
 
     <div data-suisou-tray data-suisou-layout="stack gap-0" data-suisou="p-0">

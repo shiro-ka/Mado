@@ -114,7 +114,7 @@
   <h1 data-suisou-text="fs-24 fw-700">窓の設定</h1>
 
   <div data-suisou-tray data-suisou="p-4">
-    <form onsubmit={handleSave} data-suisou-layout="stack gap-4" class="form">
+    <form onsubmit={handleSave} data-suisou-layout="stack gap-4">
       <BoxFields
         bind:title={fields.title}
         bind:description={fields.description}
@@ -126,7 +126,7 @@
       />
 
       <label data-suisou-layout="row between">
-        <span data-suisou-layout="stack gap-0" class="label">
+        <span data-suisou-layout="stack gap-0">
           <span data-suisou-text="fs-14 fw-500">声の受付</span>
           <span data-suisou-text="fs-12" data-suisou="note">オフにすると新しい声を受け付けません</span>
         </span>

@@ -73,7 +73,6 @@
 <style>
   .tile {
     position: relative;
-    flex: none;
   }
   .num {
     position: absolute;

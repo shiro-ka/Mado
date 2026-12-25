@@ -17,7 +17,7 @@
 
 <div data-suisou-layout="stack">
   {#if label}
-    <label for={inputId} data-suisou-text="fs-14 fw-500" class="label">{label}</label>
+    <label for={inputId} data-suisou-text="fs-14 fw-500">{label}</label>
   {/if}
 
   {#if prefix}
@@ -47,8 +47,3 @@
   {/if}
 </div>
 
-<style>
-  .label {
-    color: var(--suisou-color-text);
-  }
-</style>

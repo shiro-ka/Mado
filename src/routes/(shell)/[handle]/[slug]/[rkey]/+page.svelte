@@ -143,7 +143,7 @@
   </div>
 
   {#if data.answers.length > 0}
-    <div data-suisou-layout="stack gap-3" class="group">
+    <div data-suisou-layout="stack gap-3">
       <h2 data-suisou-text="fs-14 fw-700">返信済み（{data.answers.length}件）</h2>
       {#each data.answers as answer}
         <div data-suisou-tray data-suisou-layout="stack">

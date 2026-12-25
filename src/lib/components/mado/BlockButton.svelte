@@ -49,7 +49,7 @@
 </script>
 
 {#if state === "blocked" || state === "unblocking" || state === "unblock-error"}
-  <div data-suisou-layout="row wrap" class="bar">
+  <div data-suisou-layout="row wrap">
     <span data-suisou-item="tag">
       <CheckCircle2 />
       ブロック中
@@ -63,7 +63,7 @@
     {/if}
   </div>
 {:else}
-  <div data-suisou-layout="row wrap" class="bar">
+  <div data-suisou-layout="row wrap">
     <Button
       variant={state === "confirm" ? "destructive" : "outline"}
       loading={state === "blocking"}

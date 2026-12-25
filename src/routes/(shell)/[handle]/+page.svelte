@@ -79,7 +79,7 @@
     {#await data.detail}
       {@render profileCard({ description: "読み込み中" }, true)}
       {@render listHead("")}
-      <div data-suisou-layout="stack gap-3" class="items">
+      <div data-suisou-layout="stack gap-3">
         {#each placeholderBoxes(2) as box}
           <QuestionBoxCard {box} ownerHandle={data.cleanHandle} loading />
         {/each}
@@ -98,7 +98,7 @@
           </Button>
         </div>
       {:else}
-        <div data-suisou-layout="stack gap-3" class="items">
+        <div data-suisou-layout="stack gap-3">
           {#each detail.boxes as box}
             <QuestionBoxCard
               {box}
@@ -163,7 +163,7 @@
               {detail.box ? "その他の窓" : "窓"} ({detail.subBoxes.length})
             </h2>
           </div>
-          <div data-suisou-layout="stack gap-3" class="items">
+          <div data-suisou-layout="stack gap-3">
             {#each detail.subBoxes as box}
               <QuestionBoxCard {box} ownerHandle={detail.profile?.handle ?? data.cleanHandle} canReceive={detail.canReceive} />
             {/each}

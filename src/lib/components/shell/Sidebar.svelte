@@ -26,7 +26,7 @@
   const currentPath = $derived(page.url.pathname);
 </script>
 
-<div data-suisou-layout="row" data-suisou="px-3 py-3" class="brandbar">
+<div data-suisou-layout="row" data-suisou="px-3 py-3">
   <a href="/receive">
     <Brand size="md" />
   </a>
@@ -54,9 +54,6 @@
 <Credits {officialHandle} />
 
 <style>
-  .brandbar {
-    flex: none;
-  }
   .nav {
     overflow-y: auto;
   }

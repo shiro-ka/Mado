@@ -23,12 +23,7 @@
 
 <style>
   .switch {
-    flex: none;
     width: var(--suisou-size-icon);
     height: var(--suisou-size-icon);
-    cursor: pointer;
-  }
-  .switch:disabled {
-    cursor: default;
   }
 </style>

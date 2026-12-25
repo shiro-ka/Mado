@@ -71,7 +71,7 @@
       </p>
     </div>
   {:else}
-    <div data-suisou-tray data-suisou="p-0" class="card">
+    <div data-suisou-tray data-suisou="p-0">
       <label data-suisou-item="media" data-suisou="p-3">
         <Bell data-suisou-item="media-figure" data-suisou-text="fs-20" data-suisou="accent" />
         <span data-suisou-item="media-content">
@@ -97,7 +97,7 @@
       {/if}
 
       {#if followed !== true}
-        <div data-suisou-layout="stack" data-suisou="bd-top p-3" class="foot">
+        <div data-suisou-layout="stack" data-suisou="bd-top p-3">
           <div data-suisou-item="media">
             <AlertCircle data-suisou-item="media-figure" data-suisou-text="fs-20" data-suisou="note" />
             <p data-suisou-item="media-content" data-suisou-text="fs-14" data-suisou="note" class="doc">
@@ -133,7 +133,7 @@
           {/if}
         </div>
       {:else}
-        <div data-suisou-layout="row" data-suisou-text="fs-14" data-suisou="bd-top p-3 note" class="foot">
+        <div data-suisou-layout="row" data-suisou-text="fs-14" data-suisou="bd-top p-3 note">
           <Check data-suisou-text="fs-16" data-suisou="success" />
           {#if enabled}
             <span>
