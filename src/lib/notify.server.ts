@@ -1,5 +1,5 @@
 import { AtpAgent, type AtpSessionData } from "@atproto/api";
-import type { CloudflareStore } from "./store.js";
+import type { CloudflareStore } from "./store.server.js";
 import { resolveHandle } from "./atproto/index.js";
 import { truncate } from "./text.js";
 import { appOrigin } from "./api.server.js";

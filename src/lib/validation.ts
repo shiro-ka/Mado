@@ -6,6 +6,7 @@ import {
   BOX_TITLE_MAX_LENGTH,
   BOX_DESCRIPTION_MAX_GRAPHEMES,
   BOX_DESCRIPTION_MAX_BYTES,
+  SLUG_MAX_LENGTH,
 } from "./text.js";
 
 export const limitedText = (maxGraphemes: number, maxBytes: number) =>
@@ -36,7 +37,6 @@ export const boxTitleSchema = z.string().min(1).max(BOX_TITLE_MAX_LENGTH);
 
 export const boxDescriptionSchema = limitedText(BOX_DESCRIPTION_MAX_GRAPHEMES, BOX_DESCRIPTION_MAX_BYTES);
 
-export const SLUG_MAX_LENGTH = 30;
 
 const RESERVED_SLUGS = new Set(["new"]);
 

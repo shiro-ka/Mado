@@ -1,5 +1,5 @@
 import type { RequestHandler } from "./$types";
-import { renderOg, userCardHtml, loadOgOwner, OG_CACHE_LONG, OG_NO_STORE } from "$lib/og";
+import { renderOg, userCardHtml, loadOgOwner, OG_CACHE_LONG, OG_NO_STORE } from "$lib/og.server.js";
 import { truncate } from "$lib/text.js";
 
 export const GET: RequestHandler = async ({ params, platform, locals }) => {

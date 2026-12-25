@@ -8,7 +8,7 @@
   import QuestionCard from "$lib/components/mado/QuestionCard.svelte";
   import { placeholderQuestions } from "$lib/placeholders.js";
   import Button from "$lib/components/ui/Button.svelte";
-  import type { FilterTab, InboxItem } from "$lib/../types/index.js";
+  import type { FilterTab, InboxItem } from "$lib/types.js";
 
   interface Props {
     inbox: Promise<{ allQuestions: InboxItem[] }>;

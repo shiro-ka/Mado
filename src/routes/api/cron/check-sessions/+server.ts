@@ -1,6 +1,6 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import { CloudflareStore } from "$lib/store.js";
+import { CloudflareStore } from "$lib/store.server.js";
 import { checkOAuthSession, isSubrequestLimitError } from "$lib/oauth.server.js";
 import { jsonError } from "$lib/api.server.js";
 

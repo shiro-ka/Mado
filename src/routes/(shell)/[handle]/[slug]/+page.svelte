@@ -1,5 +1,5 @@
 <script lang="ts">
-  import OgMeta from "$lib/components/shell/OgMeta.svelte";
+  import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { profilePath, boxPath, ogImagePath } from "$lib/urls.js";
   import { ArrowLeft, Settings } from "lucide-svelte";
   import Button from "$lib/components/ui/Button.svelte";

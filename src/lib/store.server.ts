@@ -1,4 +1,4 @@
-import type { SentRef } from "../types/index.js";
+import type { SentRef } from "./types.js";
 
 export interface AppSession {
   did: string;

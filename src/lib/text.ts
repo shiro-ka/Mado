@@ -3,6 +3,7 @@ export const POST_MAX_BYTES = 3000;
 export const BOX_TITLE_MAX_LENGTH = 30;
 export const BOX_DESCRIPTION_MAX_GRAPHEMES = 300;
 export const BOX_DESCRIPTION_MAX_BYTES = 1800;
+export const SLUG_MAX_LENGTH = 30;
 
 const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 const encoder = new TextEncoder();

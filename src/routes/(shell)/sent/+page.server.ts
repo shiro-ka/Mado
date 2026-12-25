@@ -1,7 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { getAnswersByOwner, getProfiles, listBoxes } from "$lib/atproto/index.js";
-import type { SentItem } from "../../../types/index.js";
+import type { SentItem } from "$lib/types.js";
 import { koePath, koeUri } from "$lib/urls.js";
 
 const OWNER_WAIT_MS = 4000;

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MessageCircle, ChevronRight, Pin } from "lucide-svelte";
   import { boxPath } from "$lib/urls.js";
-  import type { QuestionBox } from "$lib/../types/index.js";
+  import type { QuestionBox } from "$lib/types.js";
 
   interface Props {
     box: QuestionBox;

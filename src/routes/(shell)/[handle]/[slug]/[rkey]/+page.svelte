@@ -1,5 +1,5 @@
 <script lang="ts">
-  import OgMeta from "$lib/components/shell/OgMeta.svelte";
+  import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { failureText, markHandled, markSentRead, markUnhandled } from "$lib/api.js";
   import { boxPath, koePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
   import { ArrowLeft, User, Lock, MessageCircle, Archive, ArchiveRestore } from "lucide-svelte";

@@ -1,6 +1,6 @@
 import type { RequestHandler } from "./$types";
 import { findBoxBySlug } from "$lib/atproto/index.js";
-import { renderOg, boxCardHtml, loadOgOwner, OG_CACHE_LONG, OG_NO_STORE } from "$lib/og";
+import { renderOg, boxCardHtml, loadOgOwner, OG_CACHE_LONG, OG_NO_STORE } from "$lib/og.server.js";
 import { truncate } from "$lib/text.js";
 
 export const GET: RequestHandler = async ({ params, platform, locals }) => {

@@ -1,5 +1,5 @@
 import type { Cookies } from "@sveltejs/kit";
-import type { CloudflareStore, AppSession, SessionEntry } from "./store.js";
+import type { CloudflareStore, AppSession, SessionEntry } from "./store.server.js";
 import { getProfile } from "./atproto/index.js";
 import { customAlphabet } from "nanoid";
 import { MAX_ACCOUNTS, type AccountSummary } from "./accounts.js";

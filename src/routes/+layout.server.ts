@@ -1,6 +1,6 @@
 import type { LayoutServerLoad } from "./$types";
 import { renewSession, listAccounts, finishReplacedSessions } from "$lib/auth.server.js";
-import type { AppSession } from "$lib/store.js";
+import type { AppSession } from "$lib/store.server.js";
 import type { Viewer } from "$lib/accounts.js";
 
 function viewerOf({ did, handle, displayName, avatar }: AppSession): Viewer {

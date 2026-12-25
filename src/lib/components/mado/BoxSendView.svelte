@@ -2,8 +2,8 @@
   import { LogIn } from "lucide-svelte";
   import OwnerLine from "$lib/components/mado/OwnerLine.svelte";
   import SendQuestionForm from "$lib/components/mado/SendQuestionForm.svelte";
-  import LoginButton from "$lib/components/shell/LoginButton.svelte";
-  import type { QuestionBox } from "$lib/../types/index.js";
+  import LoginButton from "$lib/components/mado/LoginButton.svelte";
+  import type { QuestionBox } from "$lib/types.js";
 
   interface OwnerProfile {
     handle?: string;

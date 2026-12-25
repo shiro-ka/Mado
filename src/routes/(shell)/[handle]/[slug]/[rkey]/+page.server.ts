@@ -3,7 +3,7 @@ import type { PageServerLoad } from "./$types";
 import { getKoeRecord, getBoxRecord, findBoxBySlug, listAnswers, getProfile } from "$lib/atproto/index.js";
 import { requireOwner } from "$lib/owner.server.js";
 import { koePath, koeUri as koeUriOf, rkeyOfUri } from "$lib/urls.js";
-import type { Question, QuestionBox } from "$lib/../types/index.js";
+import type { Question, QuestionBox } from "$lib/types.js";
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
   const session = await locals.getSession();

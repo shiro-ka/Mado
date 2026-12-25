@@ -1,6 +1,6 @@
 <script lang="ts">
   import LoadFailed from "$lib/components/mado/LoadFailed.svelte";
-  import OgMeta from "$lib/components/shell/OgMeta.svelte";
+  import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { profilePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
   import { MessageCircle, Plus } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";

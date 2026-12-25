@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { CloudflareStore } from "$lib/store.js";
+import { CloudflareStore } from "$lib/store.server.js";
 import { d1, kv } from "./fakes.js";
 import { load } from "../src/routes/(shell)/[handle]/[slug]/[rkey]/+page.server.js";
 

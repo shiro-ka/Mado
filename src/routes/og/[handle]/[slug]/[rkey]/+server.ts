@@ -1,6 +1,6 @@
 import type { RequestHandler } from "./$types";
 import { getKoeRecord, findBoxBySlug } from "$lib/atproto/index.js";
-import { renderOg, koeCardHtml, loadOgOwner, OG_CACHE_SHORT, OG_NO_STORE } from "$lib/og";
+import { renderOg, koeCardHtml, loadOgOwner, OG_CACHE_SHORT, OG_NO_STORE } from "$lib/og.server.js";
 import { truncate } from "$lib/text.js";
 
 const FALLBACK_TEXT = "半匿名の声が届きました";

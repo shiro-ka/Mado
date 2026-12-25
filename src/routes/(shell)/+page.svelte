@@ -1,5 +1,5 @@
 <script lang="ts">
-  import OgMeta from "$lib/components/shell/OgMeta.svelte";
+  import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { AlertCircle } from "lucide-svelte";
   import { page } from "$app/state";
   import LandingContent from "$lib/components/mado/LandingContent.svelte";

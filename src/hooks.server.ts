@@ -1,6 +1,6 @@
-import { installRedirectShim } from "$lib/redirect-shim";
+import { installRedirectShim } from "$lib/redirectShim.server.js";
 import type { Handle } from "@sveltejs/kit";
-import { CloudflareStore, type SessionEntry } from "$lib/store.js";
+import { CloudflareStore, type SessionEntry } from "$lib/store.server.js";
 import { getSessionEntry } from "$lib/auth.server.js";
 import { timingEnabled, wrapEnv, wrapGlobalFetch, traced } from "$lib/timing.server.js";
 import { withRequestScope } from "$lib/requestScope.server.js";

@@ -1,7 +1,7 @@
 import { OAuthClient, AtprotoDohHandleResolver, OAuthResponseError, TokenRefreshError, TokenRevokedError } from "@atproto/oauth-client-node";
 import type { AuthorizationServerMetadataCache, DpopNonceCache, ProtectedResourceMetadataCache } from "@atproto/oauth-client-node";
 import { JoseKey } from "@atproto/jwk-jose";
-import type { CloudflareStore } from "./store.js";
+import type { CloudflareStore } from "./store.server.js";
 import { appOrigin } from "./api.server.js";
 import { edgeGet, edgePut } from "./edgeCache.server.js";
 import { memoryCache } from "./memoryCache.js";

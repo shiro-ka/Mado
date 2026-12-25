@@ -2,8 +2,8 @@ import type { PageServerLoad } from "./$types";
 import { getProfile, listBoxes } from "$lib/atproto/index.js";
 import { requireOwner } from "$lib/owner.server.js";
 import { resolveMainBoxRkey } from "$lib/mainBox.js";
-import type { CloudflareStore } from "$lib/store.js";
-import type { QuestionBox } from "$lib/../types/index.js";
+import type { CloudflareStore } from "$lib/store.server.js";
+import type { QuestionBox } from "$lib/types.js";
 
 type ProfilePromise = Promise<Awaited<ReturnType<typeof getProfile>>>;
 

@@ -1,4 +1,4 @@
-import type { InboxItem, QuestionBox, SentItem } from "$lib/../types/index.js";
+import type { InboxItem, QuestionBox, SentItem } from "$lib/types.js";
 
 const createdAt = new Date(0).toISOString();
 

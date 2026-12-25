@@ -1,6 +1,6 @@
 <script lang="ts" module>
-  import { BOX_TITLE_MAX_LENGTH, BOX_DESCRIPTION_MAX_GRAPHEMES, BOX_DESCRIPTION_MAX_BYTES, fitsLimit } from "$lib/text.js";
-  import { slugFormatError, SLUG_MAX_LENGTH } from "$lib/validation.js";
+  import { BOX_TITLE_MAX_LENGTH, BOX_DESCRIPTION_MAX_GRAPHEMES, BOX_DESCRIPTION_MAX_BYTES, SLUG_MAX_LENGTH, fitsLimit } from "$lib/text.js";
+  import { slugFormatError } from "$lib/validation.js";
 
   export function boxFieldsReady(f: { title: string; description: string; slug: string }) {
     return (

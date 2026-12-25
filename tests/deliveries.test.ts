@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CloudflareStore } from "$lib/store.js";
+import { CloudflareStore } from "$lib/store.server.js";
 import { d1, kv } from "./fakes.js";
 
 const OWNER = "did:plc:ownerownerownerownerowne";

@@ -4,7 +4,7 @@
   import { page } from "$app/state";
   import SentCard from "$lib/components/mado/SentCard.svelte";
   import { placeholderSent } from "$lib/placeholders.js";
-  import type { SentItem } from "$lib/../types/index.js";
+  import type { SentItem } from "$lib/types.js";
 
   interface Props {
     sent: Promise<SentItem[]>;

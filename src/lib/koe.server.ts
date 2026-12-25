@@ -1,4 +1,4 @@
-import type { CloudflareStore, AppSession } from "./store.js";
+import type { CloudflareStore, AppSession } from "./store.server.js";
 import type { SessionFetch } from "./oauth.server.js";
 import { restoreAnyOAuthSession } from "./oauth.server.js";
 import {

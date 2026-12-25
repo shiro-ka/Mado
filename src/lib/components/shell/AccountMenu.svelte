@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import type { Viewer } from "$lib/accounts.js";
   import { MAX_ACCOUNTS, type AccountSummary } from "$lib/accounts.js";
-  import LoginButton from "./LoginButton.svelte";
+  import LoginButton from "$lib/components/mado/LoginButton.svelte";
 
   interface Props {
     session: Viewer;

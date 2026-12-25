@@ -1,6 +1,6 @@
 <script lang="ts">
   import Brand from "./Brand.svelte";
-  import LoginButton from "./LoginButton.svelte";
+  import LoginButton from "$lib/components/mado/LoginButton.svelte";
 </script>
 
 <header data-suisou-layout="row between" data-suisou="container-m px-3 py-3">

@@ -1,5 +1,5 @@
-import type { CloudflareStore } from "./store.js";
-import type { Answer, ReceivedQuestion } from "../types/index.js";
+import type { CloudflareStore } from "./store.server.js";
+import type { Answer, ReceivedQuestion } from "./types.js";
 import { listQuestions, listBoxes, getProfiles, getAnswersByOwner } from "./atproto/index.js";
 import { koePath, rkeyOfUri } from "./urls.js";
 

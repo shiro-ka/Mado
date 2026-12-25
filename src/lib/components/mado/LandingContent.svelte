@@ -2,7 +2,7 @@
   import { CATCHPHRASE } from "$lib/brand.js";
   import { MessageCircle, UserCheck, Send, Inbox } from "lucide-svelte";
   import MadoIcon from "$lib/components/ui/MadoIcon.svelte";
-  import LoginButton from "$lib/components/shell/LoginButton.svelte";
+  import LoginButton from "$lib/components/mado/LoginButton.svelte";
   import SemiAnonDiagram from "$lib/components/mado/SemiAnonDiagram.svelte";
 
   let { loggedIn = false }: { loggedIn?: boolean } = $props();

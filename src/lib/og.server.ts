@@ -1,4 +1,4 @@
-import type { CloudflareStore } from "./store.js";
+import type { CloudflareStore } from "./store.server.js";
 import { themeFor, type Theme } from "./ogHtml.js";
 import { parseCardStyle, colorsOf } from "./cardStyle.js";
 import { resolveHandle, getProfile } from "./atproto/index.js";

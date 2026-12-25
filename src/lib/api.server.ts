@@ -1,6 +1,6 @@
 import { isHttpError, json, type RequestEvent } from "@sveltejs/kit";
 import type { z } from "zod";
-import type { AppSession, CloudflareStore } from "./store.js";
+import type { AppSession, CloudflareStore } from "./store.server.js";
 import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
 
 export function appOrigin(env: App.Platform["env"]): string {

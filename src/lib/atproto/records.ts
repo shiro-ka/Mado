@@ -7,7 +7,7 @@ import type {
   QuestionBox,
   Question,
   Answer,
-} from "../../types/index.js";
+} from "../types.js";
 import type { SessionFetch } from "../oauth.server.js";
 import {
   repoAgent,

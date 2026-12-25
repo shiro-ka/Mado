@@ -6,7 +6,7 @@
   import AnswerForm from "$lib/components/mado/AnswerForm.svelte";
   import { formatDate } from "$lib/date.js";
   import { truncate } from "$lib/text.js";
-  import type { InboxItem } from "$lib/../types/index.js";
+  import type { InboxItem } from "$lib/types.js";
 
   interface Props {
     question: InboxItem;
