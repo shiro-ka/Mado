@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { CloudflareStore } from "$lib/store.server.js";
-import { checkOAuthSession, isSubrequestLimitError } from "$lib/oauth.server.js";
+import { checkOAuthSession, describeError, isSubrequestLimitError } from "$lib/oauth.server.js";
 import { jsonError } from "$lib/api.server.js";
 
 const KV_SETTLE_SECONDS = 5 * 60;
@@ -66,12 +66,12 @@ export const GET: RequestHandler = async ({ request, platform }) => {
       } else {
         errored++;
         if (isSubrequestLimitError(check.error)) subrequestLimited++;
-        console.warn(`[cron/check-sessions] transient error for ${deviceKey}/${did}:`, check.error);
+        console.warn(`[cron/check-sessions] transient error: ${describeError(check.error)}`);
       }
     } catch (err) {
       errored++;
       if (isSubrequestLimitError(err)) subrequestLimited++;
-      console.warn(`[cron/check-sessions] check failed for ${deviceKey}/${did}:`, err);
+      console.warn(`[cron/check-sessions] check failed: ${describeError(err)}`);
     }
   }
 

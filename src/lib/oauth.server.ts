@@ -292,7 +292,7 @@ export async function checkOAuthSession(
     return { status: "valid" };
   } catch (err) {
     if (isRevocationError(err) && !(await store.hasOAuthSession(key))) {
-      return { status: "revoked", reason: err instanceof Error ? err.message : "revoked" };
+      return { status: "revoked", reason: describeError(err) };
     }
     return { status: "error", error: err };
   }
@@ -307,6 +307,10 @@ function isRevocationError(err: unknown): boolean {
 
 export function isSubrequestLimitError(err: unknown): boolean {
   return collectErrorText(err).toLowerCase().includes("too many subrequests");
+}
+
+export function describeError(err: unknown): string {
+  return collectErrorText(err).replace(/did:[a-z]+:[\w.:%-]+/g, "<did>").slice(0, 300);
 }
 
 function collectErrorText(err: unknown, depth = 0): string {
