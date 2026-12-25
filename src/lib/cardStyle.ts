@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const THEME_COLORS = { bg: "#11172b", panel: "#1a2135", accent: "#78aef3", text: "#e7ebf6" };
+export const THEME_COLORS = { bg: "#11172b", panel: "#1a2135", accent: "#7db1f3", text: "#e7ebf6" };
 
 export const DEFAULT_STYLE = { icon: THEME_COLORS.accent, background: THEME_COLORS.bg, bubble: THEME_COLORS.panel };
 
