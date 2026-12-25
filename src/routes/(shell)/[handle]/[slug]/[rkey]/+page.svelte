@@ -1,8 +1,9 @@
 <script lang="ts">
+  import BackLink from "$lib/components/ui/BackLink.svelte";
   import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { failureText, markHandled, markSentRead, markUnhandled } from "$lib/api.js";
   import { boxPath, koePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
-  import { ArrowLeft, User, Lock, MessageCircle, Archive, ArchiveRestore } from "lucide-svelte";
+  import { User, Lock, MessageCircle, Archive, ArchiveRestore } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
   import { invalidateAll } from "$app/navigation";
   import Button from "$lib/components/ui/Button.svelte";
@@ -53,12 +54,7 @@
 />
 
 <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
-  <div>
-    <Button variant="ghost" href={data.isOwner ? "/receive" : boxPath(data.cleanHandle, data.box.slug)}>
-      {#snippet leftIcon()}<ArrowLeft />{/snippet}
-      {data.isOwner ? "受信トレイに戻る" : "窓に戻る"}
-    </Button>
-  </div>
+  <BackLink href={data.isOwner ? "/receive" : boxPath(data.cleanHandle, data.box.slug)}>{data.isOwner ? "受信トレイに戻る" : "窓に戻る"}</BackLink>
 
   <div data-suisou-tray data-suisou-layout="stack gap-0" data-suisou="p-0" class="card">
     {#if data.isOwner}

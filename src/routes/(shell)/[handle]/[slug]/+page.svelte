@@ -1,7 +1,8 @@
 <script lang="ts">
+  import BackLink from "$lib/components/ui/BackLink.svelte";
   import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { profilePath, boxPath, ogImagePath } from "$lib/urls.js";
-  import { ArrowLeft, Settings } from "lucide-svelte";
+  import { Settings } from "lucide-svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import BoxSendView from "$lib/components/mado/BoxSendView.svelte";
   import InboxList from "$lib/components/mado/InboxList.svelte";
@@ -25,12 +26,7 @@
 
 <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
   {#if data.isOwner}
-    <div>
-      <Button href={profilePath(data.cleanHandle)} variant="ghost">
-        {#snippet leftIcon()}<ArrowLeft />{/snippet}
-        プロフィールに戻る
-      </Button>
-    </div>
+    <BackLink href={profilePath(data.cleanHandle)}>プロフィールに戻る</BackLink>
     <div data-suisou-layout="row between">
       <h1 data-suisou-text="fs-24 fw-700 break" class="title">{data.box.title}</h1>
       <Button href={`${boxPath(data.cleanHandle, data.box.slug)}/settings`} variant="ghost">
@@ -40,12 +36,7 @@
     </div>
     <InboxList inbox={data.inbox} ownerAvatar={data.session?.avatar} showBoxTitle={false} />
   {:else}
-    <div>
-      <Button variant="ghost" href={profilePath(data.cleanHandle)}>
-        {#snippet leftIcon()}<ArrowLeft />{/snippet}
-        プロフィールに戻る
-      </Button>
-    </div>
+    <BackLink href={profilePath(data.cleanHandle)}>プロフィールに戻る</BackLink>
 
     <BoxSendView
       box={data.box}

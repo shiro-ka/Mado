@@ -2,7 +2,8 @@
   import { profilePath, boxPath } from "$lib/urls.js";
   import { untrack } from "svelte";
   import { goto, invalidateAll } from "$app/navigation";
-  import { Link, Save, AlertCircle, Trash2, ArrowLeft, Copy, Check, Pin } from "lucide-svelte";
+  import { Link, Save, AlertCircle, Trash2, Copy, Check, Pin } from "lucide-svelte";
+  import BackLink from "$lib/components/ui/BackLink.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import Toggle from "$lib/components/ui/Toggle.svelte";
   import BoxFields, { boxFieldsReady, boxFieldsValue } from "$lib/components/mado/BoxFields.svelte";
@@ -105,12 +106,7 @@
 </svelte:head>
 
 <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
-  <div>
-    <Button href={boxPath(data.cleanHandle, data.box.slug)} variant="ghost">
-      {#snippet leftIcon()}<ArrowLeft />{/snippet}
-      窓に戻る
-    </Button>
-  </div>
+  <BackLink href={boxPath(data.cleanHandle, data.box.slug)}>窓に戻る</BackLink>
   <h1 data-suisou-text="fs-24 fw-700">窓の設定</h1>
 
   <div data-suisou-tray data-suisou="p-4">

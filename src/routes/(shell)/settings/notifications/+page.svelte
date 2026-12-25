@@ -2,7 +2,8 @@
   import { bskyProfileUrl } from "$lib/urls.js";
   import { failureText, followOfficial, saveNotificationPrefs } from "$lib/api.js";
   import { untrack } from "svelte";
-  import { Bell, Check, AlertCircle, UserPlus, ArrowLeft } from "lucide-svelte";
+  import { Bell, Check, AlertCircle, UserPlus } from "lucide-svelte";
+  import BackLink from "$lib/components/ui/BackLink.svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
   import Toggle from "$lib/components/ui/Toggle.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -55,12 +56,7 @@
 </svelte:head>
 
 <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
-  <div>
-    <Button href="/settings" variant="ghost">
-      {#snippet leftIcon()}<ArrowLeft />{/snippet}
-      設定に戻る
-    </Button>
-  </div>
+  <BackLink href="/settings">設定に戻る</BackLink>
   <h1 data-suisou-text="fs-24 fw-700">通知設定</h1>
 
   {#if !data.official}

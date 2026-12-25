@@ -1,6 +1,7 @@
 <script lang="ts">
   import { failureText, unblockSender } from "$lib/api.js";
-  import { User, Ban, ArrowLeft } from "lucide-svelte";
+  import { User, Ban } from "lucide-svelte";
+  import BackLink from "$lib/components/ui/BackLink.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import type { PageData } from "./$types";
 
@@ -31,12 +32,7 @@
 </svelte:head>
 
 <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
-  <div>
-    <Button href="/settings" variant="ghost">
-      {#snippet leftIcon()}<ArrowLeft />{/snippet}
-      設定に戻る
-    </Button>
-  </div>
+  <BackLink href="/settings">設定に戻る</BackLink>
   <h1 data-suisou-text="fs-24 fw-700">ブロック中の人</h1>
 
   {#if list.length === 0}
