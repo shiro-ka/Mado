@@ -2,7 +2,7 @@ import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { buildInbox } from "$lib/inbox.server.js";
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, platform }) => {
   const session = await locals.getSession();
   if (!session) throw redirect(303, "/?next=/receive");
 
@@ -11,6 +11,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 
   return {
     dmTouched: prefs.touched,
-    inbox: buildInbox(store, session),
+    inbox: buildInbox(store, platform?.ctx, session),
   };
 };

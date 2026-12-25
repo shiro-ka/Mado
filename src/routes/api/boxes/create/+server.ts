@@ -36,6 +36,9 @@ export const POST: RequestHandler = (event) =>
       isOpen: data.isOpen,
     });
     if (!result) return jsonError(500, "窓を開けられませんでした");
+    await store
+      .upsertBox({ ownerDid: session.did, rkey: result.rkey, slug, title: data.title })
+      .catch((err) => console.error("[/api/boxes/create] recording the box failed", err));
 
     return json({ rkey: result.rkey, uri: result.uri, slug });
   });

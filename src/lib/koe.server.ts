@@ -180,7 +180,12 @@ export async function answerKoe(
     : null;
   const result = await writeAnswer({ sessionFetch: ownerFetch, ownerDid: owner.did, koeUri: input.koeUri, body: input.body });
   if (!result) return refuse(500, "返信の投稿に失敗しました");
-  await store.markHandled(owner.did, rkey).catch((err) => console.error("[koe] marking the answered koe as handled failed", err));
+  await Promise.all([
+    store.markHandled(owner.did, rkey).catch((err) => console.error("[koe] marking the answered koe as handled failed", err)),
+    store
+      .upsertAnswer({ ownerDid: owner.did, rkey: result.rkey, koeRkey: rkey, createdAt: Math.floor(Date.parse(result.createdAt) / 1000) })
+      .catch((err) => console.error("[koe] recording the answer failed", err)),
+  ]);
 
   if (!boxPromise) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
 

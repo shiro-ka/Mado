@@ -5,6 +5,9 @@
   import SentCard from "$lib/components/mado/SentCard.svelte";
   import { placeholderSent } from "$lib/placeholders.js";
   import type { SentItem } from "$lib/types.js";
+  import { readSentAnswers } from "$lib/api.js";
+  import { ANSWERS_PER_CALL, SHOWN_ANSWERS } from "$lib/sentAnswers.js";
+  import { SvelteMap } from "svelte/reactivity";
 
   interface Props {
     sent: Promise<SentItem[]>;
@@ -19,6 +22,57 @@
     { key: "new", label: "新しい返信" },
     { key: "all", label: "すべて" },
   ];
+
+  const PAGE_SIZE = 20;
+  let shown = $state(PAGE_SIZE);
+  const bodies = new SvelteMap<string, { answers: string[]; failed: boolean }>();
+  const requested = new Set<string>();
+  const keyOf = (i: { ownerDid: string; koeRkey: string }) => `${i.ownerDid}:${i.koeRkey}`;
+
+  const requestOf = (i: SentItem) => `${keyOf(i)}:${i.answerCount}`;
+
+  function loadAnswers(items: SentItem[]) {
+    const batches: SentItem[][] = [];
+    let batch: SentItem[] = [];
+    let slots = 0;
+    for (const item of items) {
+      if (item.answerCount === 0 || requested.has(requestOf(item))) continue;
+      requested.add(requestOf(item));
+      const need = Math.min(item.answerCount, SHOWN_ANSWERS);
+      if (slots + need > ANSWERS_PER_CALL) {
+        batches.push(batch);
+        batch = [];
+        slots = 0;
+      }
+      batch.push(item);
+      slots += need;
+    }
+    if (batch.length) batches.push(batch);
+    for (const b of batches) {
+      readSentAnswers(b.map((i) => ({ ownerDid: i.ownerDid, koeRkey: i.koeRkey })))
+        .then((res) => {
+          for (const k of res.koes) bodies.set(keyOf(k), { answers: k.answers.map((a) => a.body), failed: k.failed });
+          const failed = new Set(res.koes.filter((k) => k.failed).map(keyOf));
+          for (const i of b) if (failed.has(keyOf(i))) requested.delete(requestOf(i));
+        })
+        .catch(() => {
+          for (const i of b) {
+            bodies.set(keyOf(i), { answers: [], failed: true });
+            requested.delete(requestOf(i));
+          }
+        });
+    }
+  }
+
+  function more(total: number) {
+    return (node: HTMLElement) => {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting) && shown < total) shown += PAGE_SIZE;
+      }, { rootMargin: "400px 0px" });
+      observer.observe(node);
+      return () => observer.disconnect();
+    };
+  }
 </script>
 
 {#await sent}
@@ -64,11 +118,22 @@
       </div>
     </div>
   {:else}
-    <div data-suisou-layout="stack gap-3">
-      {#each filtered as item (`${item.ownerDid}:${item.koeRkey}`)}
-        <SentCard {item} {selfAvatar} showNewTag={tab !== "new" && item.hasNewAnswer} />
+    {@const visible = filtered.slice(0, shown)}
+    <div data-suisou-layout="stack gap-3" {@attach () => loadAnswers(visible)}>
+      {#each visible as item (keyOf(item))}
+        {@const loaded = bodies.get(keyOf(item))}
+        <SentCard
+          {item}
+          answers={loaded?.answers}
+          answersFailed={loaded?.failed}
+          {selfAvatar}
+          showNewTag={tab !== "new" && item.hasNewAnswer}
+        />
       {/each}
     </div>
+    {#if shown < filtered.length}
+      <div {@attach more(filtered.length)}></div>
+    {/if}
   {/if}
 {:catch}
   <LoadFailed />

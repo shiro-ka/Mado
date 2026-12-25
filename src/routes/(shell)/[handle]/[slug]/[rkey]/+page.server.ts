@@ -1,6 +1,7 @@
 import { error, redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import { getKoeRecord, getBoxRecord, findBoxBySlug, listAnswers, getProfile } from "$lib/atproto/index.js";
+import { getKoeRecord, getBoxRecord, findBoxBySlug, getProfile } from "$lib/atproto/index.js";
+import { answersOfKoe } from "$lib/answers.server.js";
 import { requireOwner } from "$lib/owner.server.js";
 import { koePath, koeUri as koeUriOf, rkeyOfUri } from "$lib/urls.js";
 import type { Question, QuestionBox } from "$lib/types.js";
@@ -14,7 +15,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 
   const [record, answers, ownerProfile, card, slugBox] = await Promise.all([
     getKoeRecord(ownerDid, params.rkey),
-    listAnswers(ownerDid, koeUri),
+    answersOfKoe(store, ownerDid, params.rkey),
     getProfile(ownerDid),
     store.getCardStyle(ownerDid),
     findBoxBySlug(ownerDid, params.slug),

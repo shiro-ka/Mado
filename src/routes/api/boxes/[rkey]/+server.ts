@@ -40,6 +40,9 @@ export const PATCH: RequestHandler = (event) =>
       createdAt: box.createdAt,
     });
     if (!success) return jsonError(500, "更新に失敗しました");
+    await store
+      .upsertBox({ ownerDid: session.did, rkey: event.params.rkey, slug: data.slug ?? box.slug, title: data.title ?? box.title })
+      .catch((err) => console.error("[/api/boxes] recording the box failed", err));
 
     return json({});
   });

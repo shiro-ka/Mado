@@ -66,6 +66,24 @@ export interface SentRef {
   sentAt: string;
   body: string;
   readAt: string | null;
+  boxSlug: string | null;
+  boxTitle: string | null;
+  answerCount: number;
+  lastAnswerAt: string | null;
+}
+
+export interface AnswerRef {
+  ownerDid: string;
+  rkey: string;
+  koeRkey: string;
+  createdAt: number;
+}
+
+export interface BoxRef {
+  ownerDid: string;
+  rkey: string;
+  slug: string;
+  title: string;
 }
 
 export type SentItem = {
@@ -78,7 +96,7 @@ export type SentItem = {
   ownerHandle?: string;
   ownerDisplayName?: string;
   ownerAvatar?: string;
-  answers: string[];
+  answerCount: number;
   hasNewAnswer: boolean;
 };
 

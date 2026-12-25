@@ -57,6 +57,14 @@ export function markSentRead(ownerDid: string, koeRkey: string, seenUntil: strin
   return call("/api/sent/read", "POST", { ownerDid, koeRkey, seenUntil });
 }
 
+export function readSentAnswers(koes: { ownerDid: string; koeRkey: string }[]) {
+  return call<{ koes: { ownerDid: string; koeRkey: string; answers: { rkey: string; body: string; createdAt: string }[]; failed: boolean }[] }>(
+    "/api/sent/answers",
+    "POST",
+    { koes },
+  );
+}
+
 export function sendKoe(boxOwnerDid: string, boxRkey: string, body: string) {
   return call("/api/questions/send", "POST", { body, boxOwnerDid, boxRkey });
 }

@@ -28,6 +28,10 @@ export function isGone(err: unknown): boolean {
   return err.status === 400 || err.status === 404;
 }
 
+export function isRecordNotFound(err: unknown): boolean {
+  return err instanceof Error && "error" in err && err.error === "RecordNotFound";
+}
+
 export function unreachable(err: unknown): never {
   console.error("[atproto] reading failed", err);
   error(503, "読み込めませんでした。時間をおいてもう一度お試しください");
