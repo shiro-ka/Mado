@@ -42,22 +42,36 @@ export class CloudflareStore {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getOAuthSession(key: string): Promise<any> {
-    const val = await this.env.OAUTH_SESSION.get(key, "json");
-    return val ?? undefined;
+    const row = await this.env.DB.prepare("SELECT value FROM oauth_sessions WHERE key = ?").bind(key).first<{ value: string }>();
+    if (row) return JSON.parse(row.value);
+    const legacy = await this.env.OAUTH_SESSION.get(key, "json");
+    if (legacy == null) return undefined;
+    await this.setOAuthSession(key, legacy);
+    await this.env.OAUTH_SESSION.delete(key);
+    return legacy;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async setOAuthSession(key: string, value: any): Promise<void> {
-    await this.env.OAUTH_SESSION.put(key, JSON.stringify(value));
+    await this.env.DB.prepare(
+      `INSERT INTO oauth_sessions (key, value, updated_at) VALUES (?1, ?2, ?3)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+    )
+      .bind(key, JSON.stringify(value), nowSec())
+      .run();
   }
 
   async delOAuthSession(key: string): Promise<void> {
-    await this.env.OAUTH_SESSION.delete(key);
+    await Promise.all([
+      this.env.DB.prepare("DELETE FROM oauth_sessions WHERE key = ?").bind(key).run(),
+      this.env.OAUTH_SESSION.delete(key),
+    ]);
   }
 
   async hasOAuthSession(key: string): Promise<boolean> {
-    const val = await this.env.OAUTH_SESSION.get(key);
-    return val !== null;
+    const row = await this.env.DB.prepare("SELECT 1 AS found FROM oauth_sessions WHERE key = ?").bind(key).first();
+    if (row) return true;
+    return (await this.env.OAUTH_SESSION.get(key)) !== null;
   }
 
   async getSession(sessionId: string): Promise<AppSession | undefined> {

@@ -207,7 +207,7 @@ export async function createOAuthClient(
           }
           await new Promise((r) => setTimeout(r, LOCK_RETRY_WAIT_MS + Math.floor(Math.random() * 200)));
         }
-        return fn();
+        throw new Error(`timed out waiting for the OAuth lock ${name}`);
       },
     },
     clientMetadata: {
