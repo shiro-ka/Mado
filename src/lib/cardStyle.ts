@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const DEFAULT_STYLE = { icon: "#78aef3", background: "#11172b", bubble: "#1a2135" };
+export const THEME_COLORS = { bg: "#11172b", panel: "#1a2135", accent: "#78aef3", text: "#e7ebf6" };
+
+export const DEFAULT_STYLE = { icon: THEME_COLORS.accent, background: THEME_COLORS.bg, bubble: THEME_COLORS.panel };
 
 export const CARD_SLOTS = ["background", "bubble", "icon"] as const;
 export type CardSlot = (typeof CARD_SLOTS)[number];

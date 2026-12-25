@@ -1,4 +1,4 @@
-import { DEFAULT_STYLE, isColor, type CardStyle } from "./cardStyle.js";
+import { DEFAULT_STYLE, THEME_COLORS, isColor, type CardStyle } from "./cardStyle.js";
 import { CATCHPHRASE } from "./brand.js";
 
 
@@ -15,7 +15,7 @@ export type Theme = {
   radius: number;
 };
 
-const LIGHT_TEXT = "#e7ebf6";
+const LIGHT_TEXT = THEME_COLORS.text;
 const DARK_TEXT = "#1b2030";
 
 function channels(hex: string): [number, number, number] {
