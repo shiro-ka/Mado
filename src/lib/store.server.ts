@@ -15,8 +15,7 @@ export interface SessionEntry {
 }
 
 interface SessionMeta {
-  expiresAt?: number;
-  ended?: boolean;
+  expiresAt: number;
 }
 
 const ENDED_SESSION_SECONDS = 600;
@@ -98,8 +97,10 @@ export class CloudflareStore {
   }
 
   async isEndedSession(sessionId: string): Promise<boolean> {
-    const { metadata } = await this.env.MADO_SESSION.getWithMetadata<AppSession, SessionMeta>(sessionId, "json");
-    return metadata?.ended === true;
+    const row = await this.env.DB.prepare("SELECT 1 AS found FROM send_limits WHERE key = ? AND expires_at > ?")
+      .bind(`ended:${sessionId}`, nowSec())
+      .first();
+    return row !== null;
   }
 
   async setSession(sessionId: string, value: AppSession, ttlSeconds: number): Promise<void> {
@@ -114,11 +115,8 @@ export class CloudflareStore {
     await this.env.MADO_SESSION.delete(sessionId);
   }
 
-  async endSession(sessionId: string): Promise<void> {
-    await this.env.MADO_SESSION.put(sessionId, "null", {
-      expirationTtl: ENDED_SESSION_SECONDS,
-      metadata: { ended: true } satisfies SessionMeta,
-    });
+  async markSessionEnded(sessionId: string): Promise<void> {
+    await this.hitLimit(`ended:${sessionId}`, ENDED_SESSION_SECONDS);
   }
 
   async addUser(did: string): Promise<void> {

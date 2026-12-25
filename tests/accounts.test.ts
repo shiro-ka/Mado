@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cookies } from "@sveltejs/kit";
-import { createSession, destroySession, getSessionEntry, signOut } from "$lib/auth.server.js";
+import { createSession, getSessionEntry, signOut } from "$lib/auth.server.js";
 import { CloudflareStore } from "$lib/store.server.js";
 import { d1, kv } from "./fakes.js";
 
@@ -25,7 +25,7 @@ async function setup(...dids: string[]) {
   const signOutUnseen = async (did: string) => {
     const before = browser.all();
     await store.delOAuthSession(store.oauthSessionKey(`device-${did}`, did));
-    await destroySession(jar(before).cookies, env, store);
+    await signOut(jar(before).cookies, env, store);
   };
   const who = async () => (await getSessionEntry(browser.cookies, env, store))?.session.did;
   return { env, store, browser, signOutUnseen, who };
@@ -72,5 +72,15 @@ describe("ログアウトの返事を受け取らずに離れたとき", () => {
     const { store, who } = await setup(B, A);
     await store.delOAuthSession(store.oauthSessionKey(`device-${A}`, A));
     expect(await who()).toBeUndefined();
+  });
+
+  it("KV が古い値を返しても、残りのアカウントに切り替わる", async () => {
+    const { env, store, browser, signOutUnseen, who } = await setup(C, B, A);
+    const id = browser.all().mado_session;
+    const stale = (await env.MADO_SESSION.get(id))!;
+    await signOutUnseen(A);
+    await env.MADO_SESSION.put(id, stale);
+    expect(await who()).toBe(B);
+    expect(await store.hasOAuthSession(store.oauthSessionKey(`device-${B}`, B))).toBe(true);
   });
 });
