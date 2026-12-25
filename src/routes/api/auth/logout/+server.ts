@@ -1,6 +1,5 @@
 import type { RequestEvent, RequestHandler } from "./$types";
-import { destroySession } from "$lib/auth.server.js";
-import { endDeviceSession } from "$lib/oauth.server.js";
+import { destroySession, signOut } from "$lib/auth.server.js";
 import { appOrigin } from "$lib/api.server.js";
 import { finishAfterDisconnect } from "$lib/requestScope.server.js";
 
@@ -18,11 +17,7 @@ async function logout({ request, cookies, platform, locals }: RequestEvent): Pro
 
   let switched = false;
   try {
-    const session = await locals.getSession();
-    if (session) {
-      await endDeviceSession(env, store, session.did, session.deviceKey);
-    }
-    switched = await destroySession(cookies, env, store);
+    switched = await signOut(cookies, env, store);
   } catch (err) {
     console.error("[/api/auth/logout]", err);
     try {

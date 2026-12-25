@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cookies } from "@sveltejs/kit";
-import { createSession, destroySession, getSessionEntry } from "$lib/auth.server.js";
+import { createSession, destroySession, getSessionEntry, signOut } from "$lib/auth.server.js";
 import { CloudflareStore } from "$lib/store.server.js";
 import { d1, kv } from "./fakes.js";
 
@@ -31,7 +31,7 @@ async function setup(...dids: string[]) {
   return { env, store, browser, signOutUnseen, who };
 }
 
-const [A, B] = ["did:plc:a", "did:plc:b"];
+const [A, B, C] = ["did:plc:a", "did:plc:b", "did:plc:c"];
 
 describe("ログアウトの返事を受け取らずに離れたとき", () => {
   it("残りのアカウントに切り替わり、次も同じアカウントのまま", async () => {
@@ -58,5 +58,19 @@ describe("ログアウトの返事を受け取らずに離れたとき", () => {
     expect(browser.all()).toEqual(before);
     await env.MADO_SESSION.put(id, kept!);
     expect(await who()).toBe(A);
+  });
+
+  it("返事が届かずにログアウトを押し直しても、ほかのアカウントはログアウトしない", async () => {
+    const { env, store, browser, signOutUnseen, who } = await setup(C, B, A);
+    await signOutUnseen(A);
+    expect(await signOut(browser.cookies, env, store)).toBe(true);
+    expect(await who()).toBe(B);
+    for (const did of [B, C]) expect(await store.hasOAuthSession(store.oauthSessionKey(`device-${did}`, did))).toBe(true);
+  });
+
+  it("ログインが切れただけなら、ほかのアカウントに切り替えない", async () => {
+    const { store, who } = await setup(B, A);
+    await store.delOAuthSession(store.oauthSessionKey(`device-${A}`, A));
+    expect(await who()).toBeUndefined();
   });
 });

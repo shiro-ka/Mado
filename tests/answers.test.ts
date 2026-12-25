@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppBskyFeedPost } from "@atproto/api";
 import { answerKoe } from "$lib/koe.server.js";
 import { linkFacets } from "$lib/atproto/bsky.js";
 import { CloudflareStore } from "$lib/store.server.js";
@@ -54,6 +55,14 @@ describe("返信の送り直し", () => {
     expect(written).toHaveLength(3);
   });
 
+  it("同時に2つ届いて書けなかったときも、すぐ送り直せる", async () => {
+    const answer = setup();
+    down = true;
+    await Promise.all([answer("ありがとう"), answer("ありがとう")]);
+    down = false;
+    expect(await answer("ありがとう")).toMatchObject({ ok: true });
+  });
+
   it("書けなかったときは、同じ文をすぐ送り直せる", async () => {
     const answer = setup();
     down = true;
@@ -83,6 +92,22 @@ describe("Bluesky のポストのリンク", () => {
     expect(await links("公開は mado.blue。見てね")).toEqual([["mado.blue", "https://mado.blue"]]);
     expect(await links("これ https://example.com/a、いいよ")).toEqual([["https://example.com/a", "https://example.com/a"]]);
     expect(await links("記事 https://ja.wikipedia.org/wiki/水槽 です")).toEqual([["https://ja.wikipedia.org/wiki/水槽", "https://ja.wikipedia.org/wiki/水槽"]]);
+  });
+
+  it("空けずに続く日本語は、ホスト名に含めない", async () => {
+    expect(await links("mado.blueです")).toEqual([["mado.blue", "https://mado.blue"]]);
+    expect(await links("https://mado.blueを見て")).toEqual([["https://mado.blue", "https://mado.blue"]]);
+    expect(await links("(https://example.com/a)。")).toEqual([["https://example.com/a", "https://example.com/a"]]);
+  });
+
+  it("ポストが断られるような、読めない URL は付けない", async () => {
+    for (const text of ["https://、のように", "https://… から始まる", "https://. だよ", "http://「a」", "http://-"]) {
+      expect(await links(text)).toEqual([]);
+    }
+    const text = "これ https://example.com/a?b=1#c、と https://、 と mado.blueです @friend.bsky.social";
+    const post = { $type: "app.bsky.feed.post", text, createdAt: new Date().toISOString(), facets: await linkFacets(text) };
+    expect(post.facets).toHaveLength(3);
+    expect(AppBskyFeedPost.validateRecord(post).success).toBe(true);
   });
 
   it("リンクが無い文には何も付けない", async () => {

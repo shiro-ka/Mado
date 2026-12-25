@@ -111,6 +111,10 @@ export class CloudflareStore {
   }
 
   async delSession(sessionId: string): Promise<void> {
+    await this.env.MADO_SESSION.delete(sessionId);
+  }
+
+  async endSession(sessionId: string): Promise<void> {
     await this.env.MADO_SESSION.put(sessionId, "null", {
       expirationTtl: ENDED_SESSION_SECONDS,
       metadata: { ended: true } satisfies SessionMeta,

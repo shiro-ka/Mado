@@ -64,17 +64,21 @@ async function uploadThumb(
 const MAX_MENTIONS = 5;
 const JAPANESE_PUNCTUATION = /[、。，．！？「」『』（）【】〈〉《》…]/;
 
-function endBeforePunctuation(rich: RichText, facet: AppBskyRichtextFacet.Main): AppBskyRichtextFacet.Main | null {
+const LINK = /^(https?:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(:\d+)?(?=$|[^a-z0-9.-])([/?#].*)?/i;
+
+function trimLink(rich: RichText, facet: AppBskyRichtextFacet.Main): AppBskyRichtextFacet.Main | null {
   const { byteStart, byteEnd } = facet.index;
-  const linked = rich.unicodeText.slice(byteStart, byteEnd);
-  const cut = linked.search(JAPANESE_PUNCTUATION);
-  if (cut === -1) return facet;
-  const url = linked.slice(0, cut);
-  if (!url) return null;
+  const [found] = rich.unicodeText.slice(byteStart, byteEnd).split(JAPANESE_PUNCTUATION);
+  const match = LINK.exec(found);
+  if (!match) return null;
+  const [whole] = match;
+  const url = whole.endsWith(")") && !whole.includes("(") ? whole.slice(0, -1) : whole;
+  const uri = match[1] ? url : `https://${url}`;
+  if (!URL.canParse(uri)) return null;
   return {
     ...facet,
     index: { byteStart, byteEnd: byteStart + byteLength(url) },
-    features: [{ $type: "app.bsky.richtext.facet#link", uri: url.startsWith("http") ? url : `https://${url}` }],
+    features: [{ $type: "app.bsky.richtext.facet#link", uri }],
   };
 }
 
@@ -85,7 +89,7 @@ export async function linkFacets(text: string): Promise<AppBskyRichtextFacet.Mai
   const facets = await Promise.all(
     (rich.facets ?? []).map(async (facet): Promise<AppBskyRichtextFacet.Main | null> => {
       const [feature] = facet.features;
-      if (AppBskyRichtextFacet.isLink(feature)) return endBeforePunctuation(rich, facet);
+      if (AppBskyRichtextFacet.isLink(feature)) return trimLink(rich, facet);
       if (!AppBskyRichtextFacet.isMention(feature) || ++mentions > MAX_MENTIONS) return null;
       const did = await resolveHandle(feature.did).catch(() => null);
       return did ? { ...facet, features: [{ $type: "app.bsky.richtext.facet#mention", did }] } : null;

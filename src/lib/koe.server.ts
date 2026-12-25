@@ -175,7 +175,12 @@ export async function answerKoe(
     console.error("[koe] counting the answer failed", err);
     return 1;
   });
-  if (repeats > 1) return refuse(429, "同じ返信を投稿したばかりです。しばらく待ってからもう一度お試しください。");
+  const release = () =>
+    store.releaseLimits([dedupeKey]).catch((err) => console.error("[koe] releasing the answer limit failed", err));
+  if (repeats > 1) {
+    await release();
+    return refuse(429, "同じ返信を投稿したばかりです。しばらく待ってからもう一度お試しください。");
+  }
 
   const boxPromise = input.crosspost
     ? getKoeRecord(owner.did, rkey)
@@ -187,7 +192,7 @@ export async function answerKoe(
     : null;
   const result = await writeAnswer({ sessionFetch: ownerFetch, ownerDid: owner.did, koeUri: input.koeUri, body: input.body });
   if (!result) {
-    await store.releaseLimits([dedupeKey]).catch((err) => console.error("[koe] releasing the answer limit failed", err));
+    await release();
     return refuse(500, "返信の投稿に失敗しました");
   }
   await store.markHandled(owner.did, rkey).catch((err) => console.error("[koe] marking the answered koe as handled failed", err));
