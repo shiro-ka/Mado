@@ -136,12 +136,12 @@
         <div data-suisou-layout="row" data-suisou-text="fs-14" data-suisou="bd-top p-3 note">
           <Check data-suisou-text="fs-16" data-suisou="success" />
           {#if enabled}
-            <span>
+            <span data-suisou-layout="grow">
               新着はMado公式からDMで届きます。
               <span data-suisou="note">（公式のフォローを外すと届かなくなります）</span>
             </span>
           {:else}
-            <span>公式アカウントをフォロー中です。上のスイッチで通知をONにできます。</span>
+            <span data-suisou-layout="grow">公式アカウントをフォロー中です。上のスイッチで通知をONにできます。</span>
           {/if}
         </div>
       {/if}
