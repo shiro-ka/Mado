@@ -39,12 +39,7 @@
         <span></span>
       {/if}
       {#if showCount || maxGraphemes}
-        <span
-          data-suisou-text="fs-12"
-          class="count"
-          class:over={isOverLimit}
-          class:near={!isOverLimit && isNearLimit}
-        >
+        <span data-suisou-text="fs-12" data-suisou={isOverLimit ? "error" : isNearLimit ? "warning" : "note"}>
           {charCount}{maxGraphemes ? `/${maxGraphemes}` : ""}
         </span>
       {/if}
@@ -60,23 +55,13 @@
   ></textarea>
 
   {#if shownError}
-    <p data-suisou-text="fs-12" class="error">{shownError}</p>
+    <p data-suisou-text="fs-12" data-suisou="error">{shownError}</p>
   {:else if helper}
     <p data-suisou-text="fs-12" data-suisou="note">{helper}</p>
   {/if}
 </div>
 
 <style>
-  .count {
-    color: var(--suisou-color-text-note);
-  }
-  .count.near {
-    color: var(--suisou-color-warning);
-  }
-  .count.over,
-  .error {
-    color: var(--suisou-color-error);
-  }
   textarea {
     min-height: 120px;
     resize: vertical;
