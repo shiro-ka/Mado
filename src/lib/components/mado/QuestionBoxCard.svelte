@@ -20,7 +20,7 @@
 
 <a {href} data-suisou-tray="link" data-suisou-layout="stack" class="link" aria-busy={loading || undefined} inert={loading}>
   <div data-suisou-item="media">
-    <div data-suisou-item="media-figure" class="glyph">
+    <div data-suisou-item="media-figure square" class="glyph">
       <MessageCircle data-suisou-text="fs-20" data-suisou="accent" />
     </div>
     <div data-suisou-item="media-content">
@@ -51,13 +51,7 @@
 
 <style>
   .glyph {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--suisou-radius);
-    background: var(--suisou-color-item);
-    border: 1px solid var(--suisou-color-line-weak);
+    --suisou-size-square: 2.25rem;
   }
   .title {
     transition: color var(--suisou-duration-fast) var(--suisou-ease);

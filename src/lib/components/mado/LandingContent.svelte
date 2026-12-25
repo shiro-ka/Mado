@@ -52,7 +52,7 @@
             <div data-suisou-layout="stack gap-3 center" data-suisou-text="center">
               <span class="tile">
                 <span data-suisou-item="square"><step.icon data-suisou-text="fs-20" data-suisou="accent" /></span>
-                <span data-suisou-text="fs-12 fw-700" data-suisou="accent" class="num">{i + 1}</span>
+                <span data-suisou-item="circle" data-suisou-text="fs-12 fw-700" data-suisou="accent" class="num">{i + 1}</span>
               </span>
               <h4 data-suisou-text="fs-16 fw-500">{step.title}</h4>
             </div>
@@ -78,12 +78,8 @@
     position: absolute;
     top: -0.375rem;
     inset-inline-end: -0.375rem;
-    display: grid;
-    place-items: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: var(--suisou-radius-pill);
+    --suisou-size-circle: 1.25rem;
     background: var(--suisou-color-bg);
-    border: 1px solid var(--suisou-color-accent);
+    border-color: var(--suisou-color-accent);
   }
 </style>
