@@ -96,6 +96,18 @@ export class CloudflareStore {
     return value ? { session: value, expiresAt: metadata?.expiresAt ?? null } : undefined;
   }
 
+  async signInState(sessionId: string, session: AppSession): Promise<{ signedIn: boolean; ended: boolean }> {
+    const key = this.oauthSessionKey(session.deviceKey, session.did);
+    const row = await this.env.DB.prepare(
+      `SELECT EXISTS (SELECT 1 FROM oauth_sessions WHERE key = ?1) AS signed_in,
+              EXISTS (SELECT 1 FROM send_limits WHERE key = ?2 AND expires_at > ?3) AS ended`
+    )
+      .bind(key, `ended:${sessionId}`, nowSec())
+      .first<{ signed_in: number; ended: number }>();
+    const signedIn = !!row?.signed_in || (await this.env.OAUTH_SESSION.get(key)) !== null;
+    return { signedIn, ended: !!row?.ended };
+  }
+
   async isEndedSession(sessionId: string): Promise<boolean> {
     const row = await this.env.DB.prepare("SELECT 1 AS found FROM send_limits WHERE key = ? AND expires_at > ?")
       .bind(`ended:${sessionId}`, nowSec())

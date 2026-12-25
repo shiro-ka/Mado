@@ -83,4 +83,37 @@ describe("ログアウトの返事を受け取らずに離れたとき", () => {
     expect(await who()).toBe(B);
     expect(await store.hasOAuthSession(store.oauthSessionKey(`device-${B}`, B))).toBe(true);
   });
+
+  it("KV から消せなくても、残りのアカウントに切り替わる", async () => {
+    const { env, store, browser, who } = await setup(B, A);
+    env.MADO_SESSION.delete = async () => {
+      throw new Error("KV");
+    };
+    await store.delOAuthSession(store.oauthSessionKey(`device-${A}`, A));
+    expect(await signOut(browser.cookies, env, store)).toBe(true);
+    expect(await who()).toBe(B);
+  });
+
+  it("鍵を消す前に止まっていたら、次に開いたときに消す", async () => {
+    const { store, browser, who } = await setup(B, A);
+    await store.markSessionEnded(browser.all().mado_session);
+    expect(await who()).toBe(B);
+    await expect.poll(() => store.hasOAuthSession(store.oauthSessionKey(`device-${A}`, A))).toBe(false);
+    expect(await store.hasOAuthSession(store.oauthSessionKey(`device-${B}`, B))).toBe(true);
+  });
+
+  it("知らないセッションでログアウトしても、D1 に行を増やさない", async () => {
+    const { env, store } = await setup();
+    await signOut(jar({ mado_session: "x".repeat(32) }).cookies, env, store);
+    expect(await store.isEndedSession("x".repeat(32))).toBe(false);
+  });
+
+  it("セッションが無い人は、D1 が読めなくても未ログインになる", async () => {
+    const { env, browser, who } = await setup(A);
+    await env.MADO_SESSION.delete(browser.all().mado_session);
+    env.DB.prepare = () => {
+      throw new Error("D1");
+    };
+    expect(await who()).toBeUndefined();
+  });
 });

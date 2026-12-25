@@ -5,6 +5,7 @@ import { customAlphabet } from "nanoid";
 import { MAX_ACCOUNTS, type AccountSummary } from "./accounts.js";
 import { endDeviceSession } from "./oauth.server.js";
 import { appOrigin } from "./api.server.js";
+import { finishAfterDisconnect } from "./requestScope.server.js";
 
 const SESSION_COOKIE = "mado_session";
 const ACCOUNTS_COOKIE = "mado_accounts";
@@ -26,12 +27,27 @@ export async function getSessionEntry(
   const sessionId = activeSessionId(cookies);
   if (!sessionId) return undefined;
   const entry = await store.getSessionEntry(sessionId);
-  if (entry && (await isSignedIn(store, entry))) return entry;
-  if (!(await store.isEndedSession(sessionId))) {
-    if (!entry) return undefined;
-    await store.delSession(sessionId);
-    cookies.delete(SESSION_COOKIE, { path: "/" });
-    return undefined;
+  if (entry) {
+    const { signedIn, ended } = await store.signInState(sessionId, entry.session);
+    if (signedIn && !ended) return entry;
+    if (!ended) {
+      await forgetSession(store, sessionId);
+      cookies.delete(SESSION_COOKIE, { path: "/" });
+      return undefined;
+    }
+    if (signedIn) {
+      const { did, deviceKey } = entry.session;
+      const finish = endDeviceSession(env, store, did, deviceKey).then(() => forgetSession(store, sessionId));
+      finishAfterDisconnect(finish).catch((err) => console.error("[auth] finishing the sign-out failed", err));
+    } else {
+      await forgetSession(store, sessionId);
+    }
+  } else {
+    const ended = await store.isEndedSession(sessionId).catch((err) => {
+      console.error("[auth] reading the sign-out record failed", err);
+      return false;
+    });
+    if (!ended) return undefined;
   }
 
   const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
@@ -45,6 +61,10 @@ export async function getSessionEntry(
   }
   cookies.delete(SESSION_COOKIE, { path: "/" });
   return undefined;
+}
+
+function forgetSession(store: CloudflareStore, sessionId: string): Promise<void> {
+  return store.delSession(sessionId).catch((err) => console.error("[auth] deleting the session failed", err));
 }
 
 function isSignedIn(store: CloudflareStore, { session }: SessionEntry): Promise<boolean> {
@@ -252,12 +272,13 @@ export async function renewSession(
 
 export async function signOut(cookies: Cookies, env: App.Platform["env"], store: CloudflareStore): Promise<boolean> {
   const sessionId = activeSessionId(cookies);
-  if (!sessionId) return destroySession(cookies, env, store);
-  await store
-    .markSessionEnded(sessionId)
-    .catch((err) => console.error("[auth] marking the session as ended failed", err));
-  const session = await store.getSession(sessionId);
-  if (session) await endDeviceSession(env, store, session.did, session.deviceKey);
+  const session = sessionId ? await store.getSession(sessionId) : undefined;
+  if (sessionId && session) {
+    await store
+      .markSessionEnded(sessionId)
+      .catch((err) => console.error("[auth] marking the session as ended failed", err));
+    await endDeviceSession(env, store, session.did, session.deviceKey);
+  }
   return destroySession(cookies, env, store);
 }
 
@@ -268,7 +289,7 @@ export async function destroySession(
 ): Promise<boolean> {
   const sessionId = activeSessionId(cookies);
   const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
-  if (sessionId) await store.delSession(sessionId);
+  if (sessionId) await forgetSession(store, sessionId);
   for (const entry of rest) {
     if (await store.getSession(entry.id)) {
       setSessionCookie(cookies, env, entry.id);
