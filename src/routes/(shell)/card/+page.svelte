@@ -1,7 +1,8 @@
 <script lang="ts">
   import { saveCardStyle } from "$lib/api.js";
   import { untrack } from "svelte";
-  import { Save, AlertCircle } from "lucide-svelte";
+  import { Save } from "lucide-svelte";
+  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import { CARD_PALETTE, CARD_SLOTS, DEFAULT_STYLE, type CardSlot } from "$lib/cardStyle.js";
   import { themeFor, boxCardHtml, koeCardHtml } from "$lib/ogHtml.js";
@@ -95,10 +96,7 @@
   {/each}
 
   {#if saveFailed}
-    <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-      <AlertCircle data-suisou-text="fs-16" />
-      保存に失敗しました。時間をおいてもう一度お試しください。
-    </p>
+    <ErrorNotice>保存に失敗しました。時間をおいてもう一度お試しください。</ErrorNotice>
   {/if}
 
   <div data-suisou-layout="row end">

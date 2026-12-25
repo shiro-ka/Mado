@@ -2,7 +2,8 @@
   import { profilePath, boxPath } from "$lib/urls.js";
   import { untrack } from "svelte";
   import { goto, invalidateAll } from "$app/navigation";
-  import { Link, Save, AlertCircle, Trash2, Copy, Check, Pin } from "lucide-svelte";
+  import { Link, Save, Trash2, Copy, Check, Pin } from "lucide-svelte";
+  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import BackLink from "$lib/components/ui/BackLink.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import Toggle from "$lib/components/ui/Toggle.svelte";
@@ -130,10 +131,7 @@
       </label>
 
       {#if errorText}
-        <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-          <AlertCircle data-suisou-text="fs-16" />
-          {errorText}
-        </p>
+        <ErrorNotice>{errorText}</ErrorNotice>
       {/if}
 
       <div data-suisou-layout="row end">
@@ -190,10 +188,7 @@
     </div>
   </div>
   {#if mainErrorText}
-    <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-      <AlertCircle data-suisou-text="fs-16" />
-      {mainErrorText}
-    </p>
+    <ErrorNotice>{mainErrorText}</ErrorNotice>
   {/if}
 
   <div data-suisou-layout="row end">
@@ -215,10 +210,7 @@
     窓を削除すると、届いた声とあなたの返信も消えます。<br />この操作は元に戻せませんが、削除しますか？
   </p>
   {#if deleteErrorText}
-    <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-      <AlertCircle data-suisou-text="fs-16" />
-      {deleteErrorText}
-    </p>
+    <ErrorNotice>{deleteErrorText}</ErrorNotice>
   {/if}
   <div data-suisou-layout="row end">
     <Button type="button" variant="outline" commandfor="delete-box" command="close" disabled={formState === "deleting"}>

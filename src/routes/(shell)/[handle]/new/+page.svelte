@@ -2,7 +2,8 @@
   import { profilePath } from "$lib/urls.js";
   import { createBox, messageOf } from "$lib/api.js";
   import { goto } from "$app/navigation";
-  import { Plus, AlertCircle } from "lucide-svelte";
+  import { Plus } from "lucide-svelte";
+  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import BoxFields, { boxFieldsReady, boxFieldsValue } from "$lib/components/mado/BoxFields.svelte";
   import type { PageData } from "./$types";
@@ -50,10 +51,7 @@
       />
 
       {#if errorText}
-        <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-          <AlertCircle data-suisou-text="fs-16" />
-          {errorText}
-        </p>
+        <ErrorNotice>{errorText}</ErrorNotice>
       {/if}
 
       <div data-suisou-layout="row end">

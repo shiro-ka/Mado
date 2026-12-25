@@ -1,6 +1,6 @@
 <script lang="ts">
+  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import OgMeta from "$lib/components/mado/OgMeta.svelte";
-  import { AlertCircle } from "lucide-svelte";
   import { page } from "$app/state";
   import LandingContent from "$lib/components/mado/LandingContent.svelte";
   import { CATCHPHRASE } from "$lib/brand.js";
@@ -15,10 +15,7 @@
 
 {#if page.url.searchParams.has("login_error")}
   <div data-suisou="container" class="error">
-    <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-      <AlertCircle data-suisou-text="fs-16" />
-      ログインできませんでした。もう一度お試しください。
-    </p>
+    <ErrorNotice>ログインできませんでした。もう一度お試しください。</ErrorNotice>
   </div>
 {/if}
 

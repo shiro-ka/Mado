@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { Send, AlertCircle, CheckCircle2 } from "lucide-svelte";
+  import { Send, CheckCircle2 } from "lucide-svelte";
+  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import Textarea from "$lib/components/ui/Textarea.svelte";
   import { POST_MAX_GRAPHEMES, POST_MAX_BYTES, fitsLimit } from "$lib/text.js";
@@ -84,10 +85,7 @@
     />
 
     {#if formState === "error"}
-      <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-        <AlertCircle data-suisou-text="fs-16" />
-        {errorText}
-      </p>
+      <ErrorNotice>{errorText}</ErrorNotice>
     {/if}
 
     <div data-suisou-layout={options ? "row between wrap" : "row end"}>

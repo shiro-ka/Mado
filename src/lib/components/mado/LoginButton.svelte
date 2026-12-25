@@ -2,7 +2,7 @@
   import { startLogin } from "$lib/api.js";
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
-  import { AlertCircle } from "lucide-svelte";
+  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import Input from "$lib/components/ui/Input.svelte";
   import { safeNext } from "$lib/loginNext.js";
@@ -86,10 +86,7 @@
         prefix="@"
       />
       {#if errorText}
-        <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
-          <AlertCircle data-suisou-text="fs-16" />
-          {errorText}
-        </p>
+        <ErrorNotice>{errorText}</ErrorNotice>
       {/if}
       <div data-suisou-layout="row end">
         <Button type="button" variant="outline" commandfor={dialogId} command="close" disabled={busy === "handle"}>
