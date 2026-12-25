@@ -84,7 +84,7 @@
       </OwnerLine>
     {/if}
 
-    <div data-suisou-layout="stack gap-3" class="inner">
+    <div data-suisou-layout="stack gap-3" data-suisou="p-4">
       {#if data.isOwner}
         {#if !data.senderDid}
           <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error">
@@ -93,7 +93,7 @@
           </p>
         {/if}
 
-        <div data-suisou-item="media" class="sender">
+        <div data-suisou-item="media" data-suisou-layout="center">
           {#if data.senderProfile?.avatar}
             <img data-suisou-item="circle media-figure" src={data.senderProfile.avatar} alt="" />
           {:else}
@@ -159,7 +159,7 @@
   {/if}
 
   {#if data.isOwner}
-    <div data-suisou-tray data-suisou="p-0" class="card reply">
+    <div data-suisou-tray data-suisou="p-4" class="card">
       <AnswerForm
         koeUri={data.koeUri}
         onSuccess={() => invalidateAll()}
@@ -185,13 +185,6 @@
 <style>
   .card {
     overflow: hidden;
-  }
-  .inner,
-  .reply {
-    padding: var(--suisou-space-4);
-  }
-  .sender {
-    align-items: center;
   }
   .date {
     margin-inline-start: auto;

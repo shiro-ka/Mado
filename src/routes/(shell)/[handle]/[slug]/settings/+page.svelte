@@ -156,7 +156,7 @@
     </form>
   </div>
 
-  <div data-suisou-tray data-suisou-item="media" class="strip">
+  <div data-suisou-tray data-suisou-item="media" data-suisou-layout="center">
     <Link data-suisou-item="media-figure" data-suisou-text="fs-16" data-suisou="note" />
     <div data-suisou-item="media-content">
       <p data-suisou-text="fs-12" data-suisou="note">公開URL</p>
@@ -177,7 +177,7 @@
     </div>
   </div>
 
-  <div data-suisou-tray data-suisou-item="media" class="strip">
+  <div data-suisou-tray data-suisou-item="media" data-suisou-layout="center">
     <Pin data-suisou-item="media-figure" data-suisou-text="fs-16" data-suisou="note" />
     <div data-suisou-item="media-content">
       <p data-suisou-text="fs-14 fw-500">メインの窓</p>
@@ -234,9 +234,3 @@
     </Button>
   </div>
 </dialog>
-
-<style>
-  .strip {
-    align-items: center;
-  }
-</style>

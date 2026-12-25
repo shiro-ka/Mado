@@ -14,7 +14,7 @@
   let { handle, displayName, avatar, children, ...rest }: Props = $props();
 </script>
 
-<div data-suisou-item="media" class="owner" {...rest}>
+<div data-suisou-item="media" data-suisou-layout="center" {...rest}>
   {#if avatar}
     <img data-suisou-item="circle large media-figure" src={avatar} alt="" />
   {:else}
@@ -36,9 +36,3 @@
     {@render children?.()}
   </div>
 </div>
-
-<style>
-  .owner {
-    align-items: center;
-  }
-</style>
