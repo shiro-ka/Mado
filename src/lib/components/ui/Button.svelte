@@ -16,6 +16,7 @@
     WithElementRef<HTMLAnchorAttributes> & {
       variant?: ButtonVariant;
       icon?: boolean;
+      block?: boolean;
       loading?: boolean;
       leftIcon?: import("svelte").Snippet;
       rightIcon?: import("svelte").Snippet;
@@ -27,6 +28,7 @@
     class: className,
     variant = "default",
     icon = false,
+    block = false,
     ref = $bindable(null),
     href = undefined,
     type = "button",
@@ -39,7 +41,7 @@
   }: ButtonProps = $props();
 
   const isDisabled = $derived(disabled || loading);
-  const suisou = $derived([VARIANT_MAP[variant][0], icon ? "icon" : ""].filter(Boolean).join(" "));
+  const suisou = $derived([VARIANT_MAP[variant][0], icon ? "icon" : "", block ? "block" : ""].filter(Boolean).join(" "));
   const tone = $derived(VARIANT_MAP[variant][1] || undefined);
 </script>
 

@@ -25,7 +25,7 @@
         {/if}
       </p>
     </div>
-    <Button href="/" variant="default">
+    <Button href="/">
       {#snippet leftIcon()}<Home />{/snippet}
       トップに戻る
     </Button>

@@ -109,7 +109,7 @@
             </p>
           </div>
           <div data-suisou-layout="row wrap">
-            <Button variant="default" loading={followBusy} onclick={follow}>
+            <Button loading={followBusy} onclick={follow}>
               {#snippet leftIcon()}<UserPlus />{/snippet}
               公式（@{data.official?.handle}）をフォロー
             </Button>

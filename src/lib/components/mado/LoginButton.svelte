@@ -64,23 +64,9 @@
 />
 
 {#if provider === "bsky"}
-  {#if block}
-    <button type="button" data-suisou-button="block" disabled={busy !== null} onclick={() => login("bsky")}>
-      {@render leftIcon?.()}
-      {label ?? "Blueskyでログイン"}
-    </button>
-  {:else}
-    <Button loading={busy === "bsky"} disabled={busy !== null} onclick={() => login("bsky")} {...rest}>{label ?? "Blueskyでログイン"}</Button>
-  {/if}
+  <Button variant={block ? "ghost" : "default"} {block} {leftIcon} loading={busy === "bsky"} disabled={busy !== null} onclick={() => login("bsky")} {...rest}>{label ?? "Blueskyでログイン"}</Button>
 {:else}
-  {#if block}
-    <button type="button" data-suisou-button="block" commandfor={dialogId} command="show-modal">
-      {@render leftIcon?.()}
-      {label ?? "ほかのサーバーでログイン"}
-    </button>
-  {:else}
-    <Button variant="ghost" commandfor={dialogId} command="show-modal" {...rest}>{label ?? "ほかのサーバーでログイン"}</Button>
-  {/if}
+  <Button variant="ghost" {block} {leftIcon} commandfor={dialogId} command="show-modal" {...rest}>{label ?? "ほかのサーバーでログイン"}</Button>
 
   <dialog
     id={dialogId}
@@ -109,7 +95,7 @@
         <Button type="button" variant="outline" commandfor={dialogId} command="close" disabled={busy === "handle"}>
           キャンセル
         </Button>
-        <Button type="submit" variant="default" loading={busy === "handle"} disabled={!handle.trim() || busy !== null}>
+        <Button type="submit" loading={busy === "handle"} disabled={!handle.trim() || busy !== null}>
           ログインする
         </Button>
       </div>

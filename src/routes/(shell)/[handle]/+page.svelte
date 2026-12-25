@@ -32,7 +32,7 @@
       <MessageCircle data-suisou-text="fs-16" data-suisou="note" />
       <h2 data-suisou-text="fs-14 fw-700" data-suisou="note">窓{count}</h2>
     </div>
-    <Button href={`${profilePath(data.cleanHandle)}/new`} variant="default">
+    <Button href={`${profilePath(data.cleanHandle)}/new`}>
       {#snippet leftIcon()}<Plus />{/snippet}
       新しい窓を開ける
     </Button>
@@ -92,7 +92,7 @@
       {#if detail.boxes.length === 0}
         <div data-suisou-tray data-suisou-layout="stack center" data-suisou="bd-dash p-4">
           <p data-suisou-text="fs-14" data-suisou="note">まだ窓がありません</p>
-          <Button href={`${profilePath(data.cleanHandle)}/new`} variant="default">
+          <Button href={`${profilePath(data.cleanHandle)}/new`}>
             {#snippet leftIcon()}<Plus />{/snippet}
             最初の窓を開ける
           </Button>
