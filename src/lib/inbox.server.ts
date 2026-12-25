@@ -1,10 +1,11 @@
 import type { CloudflareStore } from "./store.server.js";
-import type { Answer, ReceivedQuestion } from "./types.js";
+import type { Answer, QuestionBox, ReceivedQuestion } from "./types.js";
 import { listQuestions, listBoxes, getProfiles, getAnswersByOwner } from "./atproto/index.js";
-import { syncAnswers, syncBoxes } from "./sync.server.js";
-import { koePath, rkeyOfUri } from "./urls.js";
+import { koePath, koeUri, rkeyOfUri } from "./urls.js";
 
 const DELIVERY_SLACK_MS = 5000;
+const SCAN_LAG_SEC = 300;
+const SCAN_CAP = 3000;
 
 async function loadInbox(store: CloudflareStore, ownerDid: string) {
   const [{ handled: handledSet, senders, latestSentAt }, blocks] = await Promise.all([
@@ -26,6 +27,21 @@ function answerBodies(list: Answer[] = []) {
   return list.map((a) => a.body);
 }
 
+async function syncRecords(store: CloudflareStore, ownerDid: string, boxes: QuestionBox[], answers: Map<string, Answer[]>) {
+  const refs = [...answers].flatMap(([uri, list]) => {
+    const koeRkey = rkeyOfUri(uri);
+    if (uri !== koeUri(ownerDid, koeRkey)) return [];
+    return list.map((a) => ({ ownerDid, rkey: a.rkey, koeRkey, createdAt: Math.floor(Date.parse(a.createdAt) / 1000) }));
+  });
+  const goneBefore = refs.length < SCAN_CAP ? Math.floor(Date.now() / 1000) - SCAN_LAG_SEC : 0;
+  await store.syncOwnerRecords(
+    ownerDid,
+    refs,
+    boxes.map((b) => ({ ownerDid, rkey: b.rkey, slug: b.slug, title: b.title })),
+    goneBefore,
+  );
+}
+
 export async function buildInbox(
   store: CloudflareStore,
   ctx: { waitUntil(work: Promise<unknown>): void } | undefined,
@@ -37,8 +53,8 @@ export async function buildInbox(
     listBoxes(owner.did),
     getAnswersByOwner(owner.did),
   ]);
-  syncBoxes(store, ctx, owner.did, boxes);
-  syncAnswers(store, ctx, owner.did, answers);
+  const syncing = syncRecords(store, owner.did, boxes, answers).catch((err) => console.error("[inbox] syncing the answers and boxes failed", err));
+  ctx?.waitUntil(syncing);
   const questions = boxRkey ? loaded.filter((q) => rkeyOfUri(q.boxUri) === boxRkey) : loaded;
   const boxMap = new Map(boxes.map((b) => [b.rkey, b]));
   const profiles = await getProfiles([

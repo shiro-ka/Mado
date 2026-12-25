@@ -4,18 +4,17 @@
   import { page } from "$app/state";
   import SentCard from "$lib/components/mado/SentCard.svelte";
   import { placeholderSent } from "$lib/placeholders.js";
-  import type { KoeAnswers, SentItem } from "$lib/types.js";
+  import type { SentItem } from "$lib/types.js";
   import { readSentAnswers } from "$lib/api.js";
-  import { batchAnswers, keyOf } from "$lib/sentAnswers.js";
+  import { ANSWERS_PER_CALL, SHOWN_ANSWERS } from "$lib/sentAnswers.js";
   import { SvelteMap } from "svelte/reactivity";
 
   interface Props {
     sent: Promise<SentItem[]>;
-    firstAnswers: Promise<KoeAnswers[]>;
     selfAvatar?: string;
   }
 
-  let { sent, firstAnswers, selfAvatar }: Props = $props();
+  let { sent, selfAvatar }: Props = $props();
 
   type Tab = "new" | "all";
   const tab = $derived((page.url.searchParams.get("tab") ?? "new") as Tab);
@@ -28,27 +27,39 @@
   let shown = $state(PAGE_SIZE);
   const bodies = new SvelteMap<string, { answers: string[]; failed: boolean }>();
   const requested = new Set<string>();
+  const keyOf = (i: { ownerDid: string; koeRkey: string }) => `${i.ownerDid}:${i.koeRkey}`;
+
   const requestOf = (i: SentItem) => `${keyOf(i)}:${i.answerCount}`;
 
-  function keep(koes: KoeAnswers[]) {
-    for (const k of koes) bodies.set(keyOf(k), { answers: k.answers, failed: k.failed });
-  }
-
-  $effect(() => {
-    firstAnswers.then(keep);
-  });
-
   function loadAnswers(items: SentItem[]) {
-    const waiting = items.filter((i) => !i.answersIncluded && !requested.has(requestOf(i)));
-    for (const batch of batchAnswers(waiting)) {
-      for (const i of batch) requested.add(requestOf(i));
-      readSentAnswers(batch.map((i) => ({ ownerDid: i.ownerDid, koeRkey: i.koeRkey })))
-        .then((res) => res.koes)
-        .catch(() => batch.map((i) => ({ ownerDid: i.ownerDid, koeRkey: i.koeRkey, answers: [], failed: true })))
-        .then((koes) => {
-          keep(koes);
-          const failed = new Set(koes.filter((k) => k.failed).map(keyOf));
-          for (const i of batch) if (failed.has(keyOf(i))) requested.delete(requestOf(i));
+    const batches: SentItem[][] = [];
+    let batch: SentItem[] = [];
+    let slots = 0;
+    for (const item of items) {
+      if (item.answerCount === 0 || requested.has(requestOf(item))) continue;
+      requested.add(requestOf(item));
+      const need = Math.min(item.answerCount, SHOWN_ANSWERS);
+      if (slots + need > ANSWERS_PER_CALL) {
+        batches.push(batch);
+        batch = [];
+        slots = 0;
+      }
+      batch.push(item);
+      slots += need;
+    }
+    if (batch.length) batches.push(batch);
+    for (const b of batches) {
+      readSentAnswers(b.map((i) => ({ ownerDid: i.ownerDid, koeRkey: i.koeRkey })))
+        .then((res) => {
+          for (const k of res.koes) bodies.set(keyOf(k), { answers: k.answers.map((a) => a.body), failed: k.failed });
+          const failed = new Set(res.koes.filter((k) => k.failed).map(keyOf));
+          for (const i of b) if (failed.has(keyOf(i))) requested.delete(requestOf(i));
+        })
+        .catch(() => {
+          for (const i of b) {
+            bodies.set(keyOf(i), { answers: [], failed: true });
+            requested.delete(requestOf(i));
+          }
         });
     }
   }

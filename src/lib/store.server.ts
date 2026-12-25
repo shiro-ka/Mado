@@ -1,5 +1,4 @@
 import type { AnswerRef, BoxRef, SentRef } from "./types.js";
-import { tidSeconds } from "./urls.js";
 
 export interface AppSession {
   did: string;
@@ -313,33 +312,31 @@ export class CloudflareStore {
     return results.map((r: Row) => ({ ownerDid: r.owner_did, rkey: r.rkey, koeRkey: r.koe_rkey, createdAt: r.created_at }));
   }
 
-  async listAnswerRkeys(ownerDid: string, koeRkeys: string[]): Promise<string[]> {
-    const { results } = await this.env.DB.prepare(
-      "SELECT rkey FROM answers WHERE owner_did = ?1 AND koe_rkey IN (SELECT value FROM json_each(?2)) ORDER BY created_at DESC"
-    )
-      .bind(ownerDid, JSON.stringify(koeRkeys))
-      .all<{ rkey: string }>();
-    return results.map((r: { rkey: string }) => r.rkey);
-  }
-
-  async deleteBox(ownerDid: string, rkey: string): Promise<void> {
-    await this.env.DB.prepare("DELETE FROM boxes WHERE owner_did = ? AND rkey = ?").bind(ownerDid, rkey).run();
-  }
-
-  async syncAnswers(ownerDid: string, answers: AnswerRef[], goneBefore: number): Promise<void> {
+  async syncOwnerRecords(ownerDid: string, answers: AnswerRef[], boxes: BoxRef[], goneBefore: number): Promise<void> {
     const db = this.env.DB;
-    type Row = { rkey: string; koe_rkey: string; created_at: number };
-    const { results } = await db.prepare("SELECT rkey, koe_rkey, created_at FROM answers WHERE owner_did = ?").bind(ownerDid).all<Row>();
-    const rows = new Map<string, Row>(results.map((r: Row) => [r.rkey, r]));
-    const changed = answers.filter((a) => {
-      const row = rows.get(a.rkey);
+    type AnswerRow = { rkey: string; koe_rkey: string; created_at: number };
+    type BoxRow = { rkey: string; slug: string; title: string };
+    const [storedAnswers, storedBoxes] = await Promise.all([
+      db.prepare("SELECT rkey, koe_rkey, created_at FROM answers WHERE owner_did = ?").bind(ownerDid).all<AnswerRow>(),
+      db.prepare("SELECT rkey, slug, title FROM boxes WHERE owner_did = ?").bind(ownerDid).all<BoxRow>(),
+    ]);
+    const answerRows = new Map<string, AnswerRow>(storedAnswers.results.map((r: AnswerRow) => [r.rkey, r]));
+    const boxRows = new Map<string, BoxRow>(storedBoxes.results.map((r: BoxRow) => [r.rkey, r]));
+    const changedAnswers = answers.filter((a) => {
+      const row = answerRows.get(a.rkey);
       return row?.koe_rkey !== a.koeRkey || row.created_at !== a.createdAt;
     });
+    const changedBoxes = boxes.filter((b) => {
+      const row = boxRows.get(b.rkey);
+      return row?.slug !== b.slug || row.title !== b.title;
+    });
     const live = new Set(answers.map((a) => a.rkey));
-    const gone = answers.length ? [...rows.values()].filter((r) => !live.has(r.rkey) && r.created_at < goneBefore).map((r) => r.rkey) : [];
+    const goneAnswers = answers.length
+      ? [...answerRows.values()].filter((r) => !live.has(r.rkey) && r.created_at < goneBefore).map((r) => r.rkey)
+      : [];
 
     const stmts = [];
-    if (changed.length)
+    if (changedAnswers.length)
       stmts.push(
         db
           .prepare(
@@ -347,29 +344,9 @@ export class CloudflareStore {
              SELECT ?1, value ->> 'rkey', value ->> 'koeRkey', value ->> 'createdAt' FROM json_each(?2) WHERE true
              ON CONFLICT (owner_did, rkey) DO UPDATE SET koe_rkey = excluded.koe_rkey, created_at = excluded.created_at`
           )
-          .bind(ownerDid, JSON.stringify(changed))
+          .bind(ownerDid, JSON.stringify(changedAnswers))
       );
-    if (gone.length)
-      stmts.push(
-        db.prepare("DELETE FROM answers WHERE owner_did = ?1 AND rkey IN (SELECT value FROM json_each(?2))").bind(ownerDid, JSON.stringify(gone))
-      );
-    if (stmts.length) await db.batch(stmts);
-  }
-
-  async syncBoxes(ownerDid: string, boxes: BoxRef[], goneBefore: number): Promise<void> {
-    const db = this.env.DB;
-    type Row = { rkey: string; slug: string; title: string };
-    const { results } = await db.prepare("SELECT rkey, slug, title FROM boxes WHERE owner_did = ?").bind(ownerDid).all<Row>();
-    const rows = new Map<string, Row>(results.map((r: Row) => [r.rkey, r]));
-    const changed = boxes.filter((b) => {
-      const row = rows.get(b.rkey);
-      return row?.slug !== b.slug || row.title !== b.title;
-    });
-    const live = new Set(boxes.map((b) => b.rkey));
-    const gone = boxes.length ? [...rows.keys()].filter((rkey) => !live.has(rkey) && tidSeconds(rkey) < goneBefore) : [];
-
-    const stmts = [];
-    if (changed.length)
+    if (changedBoxes.length)
       stmts.push(
         db
           .prepare(
@@ -377,11 +354,13 @@ export class CloudflareStore {
              SELECT ?1, value ->> 'rkey', value ->> 'slug', value ->> 'title' FROM json_each(?2) WHERE true
              ON CONFLICT (owner_did, rkey) DO UPDATE SET slug = excluded.slug, title = excluded.title`
           )
-          .bind(ownerDid, JSON.stringify(changed))
+          .bind(ownerDid, JSON.stringify(changedBoxes))
       );
-    if (gone.length)
+    if (goneAnswers.length)
       stmts.push(
-        db.prepare("DELETE FROM boxes WHERE owner_did = ?1 AND rkey IN (SELECT value FROM json_each(?2))").bind(ownerDid, JSON.stringify(gone))
+        db
+          .prepare("DELETE FROM answers WHERE owner_did = ?1 AND rkey IN (SELECT value FROM json_each(?2))")
+          .bind(ownerDid, JSON.stringify(goneAnswers))
       );
     if (stmts.length) await db.batch(stmts);
   }

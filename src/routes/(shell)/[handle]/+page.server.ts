@@ -1,6 +1,5 @@
 import type { PageServerLoad } from "./$types";
 import { getProfile, listBoxes } from "$lib/atproto/index.js";
-import { syncBoxes } from "$lib/sync.server.js";
 import { requireOwner } from "$lib/owner.server.js";
 import { resolveMainBoxRkey } from "$lib/mainBox.js";
 import type { CloudflareStore } from "$lib/store.server.js";
@@ -17,9 +16,8 @@ async function loadBoxes(did: string, store: CloudflareStore) {
   return { boxes: [...boxes].sort(byAge), mainBoxRkey: resolveMainBoxRkey(boxes, saved) };
 }
 
-async function ownerDetail(did: string, store: CloudflareStore, ctx: App.Platform["ctx"] | undefined, profile: ProfilePromise) {
+async function ownerDetail(did: string, store: CloudflareStore, profile: ProfilePromise) {
   const [{ boxes, mainBoxRkey }, p] = await Promise.all([loadBoxes(did, store), profile]);
-  syncBoxes(store, ctx, did, boxes);
   const main = boxes.filter((b) => b.rkey === mainBoxRkey);
   return {
     profile: p,
@@ -44,7 +42,7 @@ async function visitorDetail(did: string, store: CloudflareStore, profile: Profi
   };
 }
 
-export const load: PageServerLoad = async ({ params, locals, url, platform }) => {
+export const load: PageServerLoad = async ({ params, locals, url }) => {
   const session = await locals.getSession();
   const { handle: cleanHandle, did } = await requireOwner(params.handle, session);
   const store = locals.store;
@@ -59,7 +57,7 @@ export const load: PageServerLoad = async ({ params, locals, url, platform }) =>
       isOwner: true as const,
       ownerName: session.displayName || session.handle,
       cardVersion: await cardVersion,
-      detail: ownerDetail(did, store, platform?.ctx, profile),
+      detail: ownerDetail(did, store, profile),
     };
   }
 

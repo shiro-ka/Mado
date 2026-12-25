@@ -31,7 +31,6 @@ export function placeholderSent(n: number): SentItem[] {
     ownerDisplayName: "読み込み中",
     answerCount: 0,
     hasNewAnswer: false,
-    answersIncluded: false,
   }));
 }
 

@@ -32,13 +32,3 @@ export async function edgePut(key: string, value: string, ttlSeconds: number): P
     return;
   }
 }
-
-export async function edgeDelete(key: string): Promise<void> {
-  const cache = edgeCache();
-  if (!cache) return;
-  try {
-    await timed("cache", "edge", `delete ${key.split(":")[0]}`, () => cache.delete(keyUrl(key)));
-  } catch {
-    return;
-  }
-}

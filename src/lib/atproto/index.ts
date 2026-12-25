@@ -2,7 +2,6 @@ export { invalidateRecords, getProfile, getProfiles, resolveHandle, deleteRecord
 export {
   NSID,
   getBoxRecord,
-  isBoxDeleted,
   listBoxes,
   findBoxBySlug,
   isSlugTaken,
