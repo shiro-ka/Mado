@@ -53,6 +53,9 @@
   showCount
   rows={4}
   {disabled}
+  error={fitsLimit(description, BOX_DESCRIPTION_MAX_GRAPHEMES, BOX_DESCRIPTION_MAX_BYTES)
+    ? undefined
+    : `${BOX_DESCRIPTION_MAX_GRAPHEMES}文字以内で入力してください`}
 />
 
 <div data-suisou-layout="stack gap-1">
