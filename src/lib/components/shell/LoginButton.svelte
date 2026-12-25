@@ -9,7 +9,7 @@
 
   interface Props {
     label?: string;
-    look?: "button" | "other";
+    provider?: "bsky" | "other";
     addAccount?: boolean;
     block?: boolean;
     leftIcon?: Snippet;
@@ -17,7 +17,7 @@
     "data-suisou-text"?: string;
   }
 
-  let { label, look = "button", addAccount = false, block = false, leftIcon, ...rest }: Props = $props();
+  let { label, provider = "bsky", addAccount = false, block = false, leftIcon, ...rest }: Props = $props();
 
   const uid = $props.id();
   const dialogId = `login-${uid}`;
@@ -63,7 +63,7 @@
   }}
 />
 
-{#if look === "button"}
+{#if provider === "bsky"}
   {#if block}
     <button type="button" data-suisou-button="block" disabled={loading !== null} onclick={() => login("bsky")}>
       {@render leftIcon?.()}

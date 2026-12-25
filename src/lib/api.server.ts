@@ -8,7 +8,7 @@ export function appOrigin(env: App.Platform["env"]): string {
   return env.APP_URL;
 }
 
-export function fail(status: number, message: string): Response {
+export function jsonError(status: number, message: string): Response {
   return json({ message }, { status });
 }
 
@@ -29,7 +29,7 @@ export async function withSession<E extends RequestEvent>(
   handler: (ctx: Authed<E>) => Promise<Response>,
 ): Promise<Response> {
   const session = await event.locals.getSession();
-  if (!session) return fail(401, "ログインが必要です");
+  if (!session) return jsonError(401, "ログインが必要です");
   if (event.request.headers.get(VIEWER_HEADER) !== session.did) {
     return json(
       { message: "別のタブでアカウントが切り替わったので、実行しませんでした。画面をいまのアカウントに更新したので、確かめてからもう一度お試しください", code: VIEWER_CHANGED },
@@ -39,8 +39,8 @@ export async function withSession<E extends RequestEvent>(
   try {
     return await handler({ event, env: event.platform!.env, store: event.locals.store, session });
   } catch (err) {
-    if (isHttpError(err)) return fail(err.status, err.body.message);
+    if (isHttpError(err)) return jsonError(err.status, err.body.message);
     console.error(`[${event.request.method} ${event.url.pathname}]`, err);
-    return fail(500, "サーバーでエラーが起きました");
+    return jsonError(500, "サーバーでエラーが起きました");
   }
 }

@@ -155,7 +155,7 @@ export class CloudflareStore {
     return results.map((r: { device_key: string }) => r.device_key);
   }
 
-  async ownerHasAnyDevice(did: string): Promise<boolean> {
+  async canReceive(did: string): Promise<boolean> {
     const row = await this.env.DB.prepare(
       "SELECT 1 FROM device_sessions WHERE did = ? LIMIT 1"
     )

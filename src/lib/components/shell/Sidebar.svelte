@@ -2,13 +2,13 @@
   import { profilePath } from "$lib/urls.js";
   import { page } from "$app/state";
   import { Inbox, Send, User, Palette, Settings, Info } from "lucide-svelte";
-  import UserCard from "./UserCard.svelte";
+  import AccountMenu from "./AccountMenu.svelte";
   import Brand from "./Brand.svelte";
   import Credits from "./Credits.svelte";
-  import type { ViewerSession } from "$lib/accounts.js";
+  import type { Viewer } from "$lib/accounts.js";
 
   interface Props {
-    session: ViewerSession;
+    session: Viewer;
     officialHandle?: string | null;
   }
 
@@ -49,7 +49,7 @@
   </div>
 </nav>
 
-<UserCard {session} />
+<AccountMenu {session} />
 
 <Credits {officialHandle} />
 

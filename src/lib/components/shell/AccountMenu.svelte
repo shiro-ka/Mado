@@ -1,12 +1,12 @@
 <script lang="ts">
   import { LogOut, ChevronsUpDown, UserPlus, Server } from "lucide-svelte";
   import { page } from "$app/state";
-  import type { ViewerSession } from "$lib/accounts.js";
+  import type { Viewer } from "$lib/accounts.js";
   import { MAX_ACCOUNTS, type AccountSummary } from "$lib/accounts.js";
   import LoginButton from "./LoginButton.svelte";
 
   interface Props {
-    session: ViewerSession;
+    session: Viewer;
   }
 
   let { session }: Props = $props();
@@ -53,7 +53,7 @@
       <LoginButton block label="アカウントを追加" addAccount>
         {#snippet leftIcon()}<UserPlus />{/snippet}
       </LoginButton>
-      <LoginButton block look="other" label="ほかのサーバーで追加" addAccount>
+      <LoginButton block provider="other" label="ほかのサーバーで追加" addAccount>
         {#snippet leftIcon()}<Server />{/snippet}
       </LoginButton>
     {/if}

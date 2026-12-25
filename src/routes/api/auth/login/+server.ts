@@ -3,7 +3,7 @@ import type { RequestHandler } from "./$types";
 import { z } from "zod";
 import { createOAuthClient, OAUTH_SCOPE, LEGACY_OAUTH_SCOPE } from "$lib/oauth.server.js";
 import { startLogin } from "$lib/loginNonce.server.js";
-import { fail, readJson } from "$lib/api.server.js";
+import { jsonError, readJson } from "$lib/api.server.js";
 
 const BSKY_ENTRYWAY = "https://bsky.social";
 const LOGIN_WINDOW_SECONDS = 10 * 60;
@@ -24,11 +24,11 @@ export const POST: RequestHandler = async ({ request, cookies, platform, locals 
   try {
     const env = platform!.env;
     const data = await readJson(request, loginSchema);
-    if (!data) return fail(400, "ハンドルを正しく入力してください");
+    if (!data) return jsonError(400, "ハンドルを正しく入力してください");
 
     const ip = request.headers.get("cf-connecting-ip");
     if (ip && (await locals.store.hitLimit(`login:${await clientKey(ip)}`, LOGIN_WINDOW_SECONDS)) > LOGIN_MAX_PER_WINDOW) {
-      return fail(429, "ログインの試行が多すぎます。しばらく待ってからお試しください");
+      return jsonError(429, "ログインの試行が多すぎます。しばらく待ってからお試しください");
     }
 
     const { handle, next, addAccount } = data;
@@ -55,8 +55,8 @@ export const POST: RequestHandler = async ({ request, cookies, platform, locals 
       msg.includes("resolve") ||
       msg.includes("not found")
     ) {
-      return fail(404, "ハンドルが見つかりませんでした。正しいハンドルか確認してください。");
+      return jsonError(404, "ハンドルが見つかりませんでした。正しいハンドルか確認してください。");
     }
-    return fail(500, "サーバーでエラーが起きました");
+    return jsonError(500, "サーバーでエラーが起きました");
   }
 };

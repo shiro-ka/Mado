@@ -69,13 +69,13 @@ export function postAnswer(koeUri: string, body: string, crosspost: boolean) {
   });
 }
 
-export type BoxFields = { title: string; description?: string; slug?: string };
+export type BoxInput = { title: string; description?: string; slug?: string };
 
-export function createBox(fields: BoxFields) {
+export function createBox(fields: BoxInput) {
   return call<{ rkey: string; uri: string; slug: string }>("/api/boxes/create", "POST", fields);
 }
 
-export function updateBox(rkey: string, fields: BoxFields & { isOpen: boolean }) {
+export function updateBox(rkey: string, fields: BoxInput & { isOpen: boolean }) {
   return call(`/api/boxes/${rkey}`, "PATCH", fields);
 }
 

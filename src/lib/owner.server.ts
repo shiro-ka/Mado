@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit";
 import { resolveHandle, findBoxBySlug } from "./atproto/index.js";
-import type { ViewerSession } from "./accounts.js";
+import type { Viewer } from "./accounts.js";
 
 export function handleFromParam(raw: string): string {
   return raw.replace(/^@/, "");
@@ -8,7 +8,7 @@ export function handleFromParam(raw: string): string {
 
 export async function requireOwner(
   raw: string,
-  viewer?: ViewerSession | null,
+  viewer?: Viewer | null,
 ): Promise<{ handle: string; did: string }> {
   const handle = handleFromParam(raw);
   if (viewer && viewer.handle.toLowerCase() === handle.toLowerCase()) return { handle, did: viewer.did };

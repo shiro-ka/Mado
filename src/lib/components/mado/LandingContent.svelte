@@ -24,7 +24,7 @@
 {#snippet loginBox(space: string)}
   <div data-suisou="{space} p-4" data-suisou-tray data-suisou-layout="stack gap-1 center">
     <LoginButton label="窓を開く" data-suisou-text="fs-16" style="--suisou-size-button: 3rem" />
-    <LoginButton look="other" />
+    <LoginButton provider="other" />
   </div>
 {/snippet}
 

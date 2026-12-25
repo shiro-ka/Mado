@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { z } from "zod";
-import { fail, readJson, withSession } from "$lib/api.server.js";
+import { jsonError, readJson, withSession } from "$lib/api.server.js";
 import { CARD_SLOTS, colorSchema, type CardStyleDoc } from "$lib/cardStyle.js";
 
 const requestSchema = z.object(Object.fromEntries(CARD_SLOTS.map((slot) => [slot, colorSchema.nullable()])));
@@ -9,7 +9,7 @@ const requestSchema = z.object(Object.fromEntries(CARD_SLOTS.map((slot) => [slot
 export const POST: RequestHandler = (event) =>
   withSession(event, async ({ store, session }) => {
     const data = await readJson(event.request, requestSchema);
-    if (!data) return fail(400, "色の指定を確認してください");
+    if (!data) return jsonError(400, "色の指定を確認してください");
 
     const doc: CardStyleDoc = {};
     for (const slot of CARD_SLOTS) {

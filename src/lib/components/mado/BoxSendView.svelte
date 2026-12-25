@@ -16,15 +16,15 @@
     box: QuestionBox;
     ownerProfile: OwnerProfile | null;
     cleanHandle: string;
-    ownerRegistered: boolean;
+    canReceive: boolean;
     session: { handle: string } | null;
     embedded?: boolean;
     loading?: boolean;
   }
 
-  let { box, ownerProfile, cleanHandle, ownerRegistered, session, embedded = false, loading = false }: Props = $props();
+  let { box, ownerProfile, cleanHandle, canReceive, session, embedded = false, loading = false }: Props = $props();
 
-  const status = $derived(boxStatus(box, ownerRegistered));
+  const status = $derived(boxStatus(box, canReceive));
 </script>
 
 {#snippet summary()}
@@ -40,7 +40,7 @@
 {/snippet}
 
 {#snippet sendArea()}
-  {#if !ownerRegistered}
+  {#if !canReceive}
     <div data-suisou-layout="stack center" data-suisou-text="center">
       <p data-suisou-text="fs-14 fw-700">この窓はいま、声を受け取れません</p>
       <p data-suisou-text="fs-12" data-suisou="note">オーナーがMadoにログインし直すまでお待ちください。</p>
@@ -62,7 +62,7 @@
       </div>
       <div data-suisou-layout="stack gap-1 center">
         <LoginButton label="ログインして声を送る" />
-        <LoginButton look="other" />
+        <LoginButton provider="other" />
       </div>
     </div>
   {:else}

@@ -2,7 +2,7 @@ import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { CloudflareStore } from "$lib/store.js";
 import { checkOAuthSession, isSubrequestLimitError } from "$lib/oauth.server.js";
-import { fail } from "$lib/api.server.js";
+import { jsonError } from "$lib/api.server.js";
 
 const KV_SETTLE_SECONDS = 5 * 60;
 const DEVICES_PER_RUN = 5;
@@ -34,10 +34,10 @@ export const GET: RequestHandler = async ({ request, platform }) => {
   const auth = request.headers.get("authorization") ?? "";
   if (!secret) {
     console.error("[cron/check-sessions] CRON_SECRET is not configured — endpoint locked");
-    return fail(401, "認証できません");
+    return jsonError(401, "認証できません");
   }
   if (!(await timingSafeEqual(auth, `Bearer ${secret}`))) {
-    return fail(401, "認証できません");
+    return jsonError(401, "認証できません");
   }
 
   const store = new CloudflareStore(env);

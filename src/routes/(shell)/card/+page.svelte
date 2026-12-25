@@ -25,14 +25,14 @@
   const SAMPLE_TITLE = "窓のタイトルが表示されます";
   const SAMPLE_VOICE = "ここに届いた声が入ります";
   const theme = $derived(themeFor(colors));
-  const card = $derived({
+  const owner = $derived({
     name: data.sample.name,
     handle: data.sample.handle,
     avatarUri: data.sample.avatar,
   });
-  const boxPreview = $derived(boxCardHtml(theme, { ...card, title: SAMPLE_TITLE }));
+  const boxPreview = $derived(boxCardHtml(theme, { ...owner, title: SAMPLE_TITLE }));
   const koePreview = $derived(
-    koeCardHtml(theme, { ...card, body: SAMPLE_VOICE, boxTitle: SAMPLE_TITLE })
+    koeCardHtml(theme, { ...owner, body: SAMPLE_VOICE, boxTitle: SAMPLE_TITLE })
   );
   let frameWidth = $state(0);
   const scale = $derived(frameWidth / 1200);

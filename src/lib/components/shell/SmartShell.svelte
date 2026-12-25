@@ -3,10 +3,10 @@
   import DashboardShell from "./DashboardShell.svelte";
   import Header from "./Header.svelte";
   import Footer from "./Footer.svelte";
-  import type { ViewerSession } from "$lib/accounts.js";
+  import type { Viewer } from "$lib/accounts.js";
 
   interface Props {
-    session: ViewerSession | null;
+    session: Viewer | null;
     officialHandle?: string | null;
     children: Snippet;
   }

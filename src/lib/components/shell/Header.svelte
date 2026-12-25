@@ -9,6 +9,6 @@
   </a>
   <div data-suisou-layout="stack s:row">
     <LoginButton label="ログイン" />
-    <LoginButton look="other" label="bsky.social以外のPDS" />
+    <LoginButton provider="other" label="bsky.social以外のPDS" />
   </div>
 </header>

@@ -127,7 +127,7 @@
           box={placeholderBoxes(1)[0]}
           ownerProfile={null}
           cleanHandle={data.cleanHandle}
-          ownerRegistered
+          canReceive
           session={data.session}
         />
       </div>
@@ -145,7 +145,7 @@
             box={detail.box}
             ownerProfile={detail.profile}
             cleanHandle={data.cleanHandle}
-            ownerRegistered={detail.ownerRegistered}
+            canReceive={detail.canReceive}
             session={data.session}
           />
         </div>
@@ -165,7 +165,7 @@
           </div>
           <div data-suisou-layout="stack gap-3" class="items">
             {#each detail.subBoxes as box}
-              <QuestionBoxCard {box} ownerHandle={detail.profile?.handle ?? data.cleanHandle} reachable={detail.ownerRegistered} />
+              <QuestionBoxCard {box} ownerHandle={detail.profile?.handle ?? data.cleanHandle} canReceive={detail.canReceive} />
             {/each}
           </div>
         </div>

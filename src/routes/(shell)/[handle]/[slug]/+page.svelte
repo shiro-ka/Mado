@@ -51,7 +51,7 @@
       box={data.box}
       ownerProfile={data.ownerProfile}
       cleanHandle={data.cleanHandle}
-      ownerRegistered={data.ownerRegistered}
+      canReceive={data.canReceive}
       session={data.session}
     />
   {/if}

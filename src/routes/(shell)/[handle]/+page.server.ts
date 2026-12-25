@@ -5,7 +5,7 @@ import { resolveMainBoxRkey } from "$lib/mainBox.js";
 import type { CloudflareStore } from "$lib/store.js";
 import type { QuestionBox } from "$lib/../types/index.js";
 
-type Profile = Promise<Awaited<ReturnType<typeof getProfile>>>;
+type ProfilePromise = Promise<Awaited<ReturnType<typeof getProfile>>>;
 
 function byAge(a: QuestionBox, b: QuestionBox) {
   return a.createdAt.localeCompare(b.createdAt);
@@ -16,7 +16,7 @@ async function loadBoxes(did: string, store: CloudflareStore) {
   return { boxes: [...boxes].sort(byAge), mainBoxRkey: resolveMainBoxRkey(boxes, saved) };
 }
 
-async function ownerDetail(did: string, store: CloudflareStore, profile: Profile) {
+async function ownerDetail(did: string, store: CloudflareStore, profile: ProfilePromise) {
   const [{ boxes, mainBoxRkey }, p] = await Promise.all([loadBoxes(did, store), profile]);
   const main = boxes.filter((b) => b.rkey === mainBoxRkey);
   return {
@@ -26,11 +26,11 @@ async function ownerDetail(did: string, store: CloudflareStore, profile: Profile
   };
 }
 
-async function visitorDetail(did: string, store: CloudflareStore, profile: Profile) {
-  const [{ boxes, mainBoxRkey }, p, ownerRegistered] = await Promise.all([
+async function visitorDetail(did: string, store: CloudflareStore, profile: ProfilePromise) {
+  const [{ boxes, mainBoxRkey }, p, canReceive] = await Promise.all([
     loadBoxes(did, store),
     profile,
-    store.ownerHasAnyDevice(did),
+    store.canReceive(did),
   ]);
   const open = boxes.filter((b) => b.isOpen);
   const box = open.find((b) => b.rkey === mainBoxRkey) ?? null;
@@ -38,7 +38,7 @@ async function visitorDetail(did: string, store: CloudflareStore, profile: Profi
     profile: p,
     box,
     subBoxes: open.filter((b) => b !== box),
-    ownerRegistered,
+    canReceive,
   };
 }
 

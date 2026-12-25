@@ -52,7 +52,7 @@ function spamScore(profile: NonNullable<Awaited<ReturnType<typeof getProfile>>>)
   return score;
 }
 
-export async function sendKoe(
+export async function handleSendKoe(
   env: Env,
   store: CloudflareStore,
   ctx: App.Platform["ctx"],
@@ -84,7 +84,7 @@ export async function sendKoe(
     return count;
   };
   const release = () =>
-    store.releaseLimits(taken).catch((err) => console.error("[sendKoe] releasing the send limits failed", err));
+    store.releaseLimits(taken).catch((err) => console.error("[handleSendKoe] releasing the send limits failed", err));
 
   if ((await take(dedupeKey, RATE_BOX_TTL)) !== 1) {
     await release();
@@ -112,7 +112,7 @@ export async function sendKoe(
   const ownerFetch = await ownerSessionPromise;
   const delivering = ownerFetch
     ? deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body }).catch((err) => {
-        console.error("[sendKoe] delivering failed", err);
+        console.error("[handleSendKoe] delivering failed", err);
         return null;
       })
     : Promise.resolve(null);

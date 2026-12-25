@@ -4,10 +4,10 @@
   import { Menu } from "lucide-svelte";
   import Sidebar from "./Sidebar.svelte";
   import Brand from "./Brand.svelte";
-  import type { ViewerSession } from "$lib/accounts.js";
+  import type { Viewer } from "$lib/accounts.js";
 
   interface Props {
-    session: ViewerSession;
+    session: Viewer;
     officialHandle?: string | null;
     children?: Snippet;
   }

@@ -8,13 +8,13 @@
     box: QuestionBox;
     ownerHandle: string;
     isMain?: boolean;
-    reachable?: boolean;
+    canReceive?: boolean;
     loading?: boolean;
   }
 
-  let { box, ownerHandle, isMain = false, reachable = true, loading = false }: Props = $props();
+  let { box, ownerHandle, isMain = false, canReceive = true, loading = false }: Props = $props();
 
-  const status = $derived(boxStatus(box, reachable));
+  const status = $derived(boxStatus(box, canReceive));
 
   const href = $derived(boxPath(ownerHandle, box.slug));
 </script>
