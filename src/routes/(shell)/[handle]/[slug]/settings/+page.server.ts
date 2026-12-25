@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
   if (session?.did !== did) throw redirect(303, boxPath(cleanHandle, params.slug));
 
   const [ownerProfile, overrideRkey, boxes] = await Promise.all([
-    getProfile(did),
+    getProfile(did).catch(() => null),
     locals.store.getMainBoxRkey(did),
     listBoxes(did),
   ]);

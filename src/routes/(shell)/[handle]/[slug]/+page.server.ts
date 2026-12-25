@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
   const isOwner = session?.did === did;
   const [box, ownerProfile, card, canReceive] = await Promise.all([
     requireBox(did, params.slug),
-    getProfile(did),
+    getProfile(did).catch(() => null),
     store.getCardStyle(did),
     isOwner ? true : store.canReceive(did),
   ]);

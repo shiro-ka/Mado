@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
   const [record, answers, ownerProfile, card, slugBox] = await Promise.all([
     getKoeRecord(ownerDid, params.rkey),
     listAnswers(ownerDid, koeUri),
-    getProfile(ownerDid),
+    getProfile(ownerDid).catch(() => null),
     store.getCardStyle(ownerDid),
     findBoxBySlug(ownerDid, params.slug),
   ]);
@@ -51,7 +51,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
   if (isOwner) {
     const { handled, senderDid } = await store.getDelivery(ownerDid, params.rkey);
     const [senderProfile, senderBlocked] = senderDid
-      ? await Promise.all([getProfile(senderDid), store.isBlocked(ownerDid, senderDid)])
+      ? await Promise.all([getProfile(senderDid).catch(() => null), store.isBlocked(ownerDid, senderDid)])
       : [null, false];
     return { ...common, isOwner: true as const, handled, senderDid, senderProfile, senderBlocked };
   }

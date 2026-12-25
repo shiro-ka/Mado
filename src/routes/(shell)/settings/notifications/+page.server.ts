@@ -13,11 +13,13 @@ export const load: PageServerLoad = async ({ platform, locals }) => {
 
   const [prefs, official] = await Promise.all([
     store.getNotificationPrefs(session.did),
-    getOfficialAccount(env),
+    getOfficialAccount(env).catch(() => ({ handle: env.MADO_OFFICIAL_HANDLE!, did: null })),
   ]);
 
   let following: boolean | null = false;
-  if (official) {
+  if (official && !official.did) {
+    following = null;
+  } else if (official?.did) {
     const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
     following = sessionFetch ? await isFollowing(sessionFetch, official.did) : null;
   }
