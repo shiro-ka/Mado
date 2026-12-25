@@ -34,6 +34,7 @@
     data-suisou-button="block"
     data-suisou-layout="row"
     aria-expanded={open}
+    aria-label={`アカウントを切り替える(いまは @${session.handle})`}
     onclick={() => (open = !open)}
   >
     {@render who(session)}

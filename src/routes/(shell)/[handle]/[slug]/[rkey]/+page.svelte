@@ -87,7 +87,7 @@
     <div data-suisou-layout="stack gap-3" class="inner">
       {#if data.isOwner}
         {#if !data.senderDid}
-          <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
+          <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error">
             <Lock data-suisou-text="fs-16" />
             送り主を特定できませんでした。
           </p>

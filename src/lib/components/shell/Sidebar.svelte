@@ -32,7 +32,7 @@
   </a>
 </div>
 
-<nav data-suisou-layout="stack grow" data-suisou="p-2" class="nav">
+<div data-suisou-layout="stack grow" data-suisou="p-2" class="nav">
   <div data-suisou-layout="stack">
     {#each navItems as item}
       {@const active = currentPath === item.href || currentPath.startsWith(`${item.href}/`)}
@@ -47,7 +47,7 @@
       </a>
     {/each}
   </div>
-</nav>
+</div>
 
 <AccountMenu {session} />
 

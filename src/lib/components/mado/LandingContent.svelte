@@ -32,7 +32,7 @@
   <div data-suisou-layout="stack gap-4 center" data-suisou-text="center">
     <div data-suisou-layout="row">
       <MadoIcon data-suisou-text="fs-32" data-suisou="accent" />
-      <p data-suisou-text="fs-28 fw-700">Mado</p>
+      <h1 data-suisou-text="fs-28 fw-700">Mado</h1>
     </div>
     <p data-suisou-text="fs-16 s:fs-20">{CATCHPHRASE}</p>
     {#if !loggedIn}

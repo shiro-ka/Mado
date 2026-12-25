@@ -76,19 +76,19 @@
     {@const custom = !CARD_PALETTE[slot].includes(colors[slot])}
     <div data-suisou-tray data-suisou-layout="stack gap-2" data-suisou="p-3">
       <span data-suisou-text="fs-16 fw-700">{LABELS[slot]}</span>
-      <div data-suisou-layout="row wrap gap-2">
-        {#each CARD_PALETTE[slot] as color}
+      <div data-suisou-layout="row wrap gap-2" role="group" aria-label={LABELS[slot]}>
+        {#each CARD_PALETTE[slot] as color, i}
           <button
             type="button"
             class="swatch"
             style={`background:${color}`}
-            aria-label={color}
+            aria-label={i === 0 ? `${LABELS[slot]}の色 既定` : `${LABELS[slot]}の色 ${i + 1}`}
             aria-pressed={colors[slot] === color}
             onclick={() => pick(slot, color)}
           ></button>
         {/each}
         <label class="swatch custom" class:chosen={custom} style={custom ? `background:${colors[slot]}` : undefined}>
-          <input type="color" aria-label="自由に指定" value={colors[slot]} oninput={(e) => pick(slot, e.currentTarget.value)} />
+          <input type="color" aria-label={`${LABELS[slot]}の色を自由に指定`} value={colors[slot]} oninput={(e) => pick(slot, e.currentTarget.value)} />
         </label>
       </div>
     </div>

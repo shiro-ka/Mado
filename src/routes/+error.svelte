@@ -16,7 +16,7 @@
   <div data-suisou-layout="stack gap-3 center" data-suisou-text="center" data-suisou="container-s">
     <span data-suisou-item="square"><AlertCircle data-suisou-text="fs-20" data-suisou="error" /></span>
     <div data-suisou-layout="stack center">
-      <p data-suisou-text="fs-32 fw-700">{status}</p>
+      <h1 data-suisou-text="fs-32 fw-700">{status}</h1>
       <p data-suisou-text="fs-14" data-suisou="note" class="doc">
         {#if isNotFound}
           お探しのページは見つかりませんでした。<br />URLが間違っているか、削除された可能性があります。
