@@ -129,6 +129,8 @@
         {#if tab === "all"}
           <p data-suisou-text="fs-16 fw-700">声がありません</p>
           <p data-suisou-text="fs-14" data-suisou="note">窓のURLをシェアして声を募りましょう</p>
+        {:else if tab === "heard"}
+          <p data-suisou-text="fs-16 fw-700">聞いた声はまだありません</p>
         {:else}
           <p data-suisou-text="fs-16 fw-700">声が届くのを待っています...</p>
         {/if}

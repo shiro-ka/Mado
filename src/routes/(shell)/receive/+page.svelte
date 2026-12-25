@@ -1,21 +1,10 @@
 <script lang="ts">
-  import { RefreshCw, Bell, ChevronRight } from "lucide-svelte";
-  import { invalidateAll } from "$app/navigation";
+  import { Bell, ChevronRight } from "lucide-svelte";
+  import RefreshButton from "$lib/components/mado/RefreshButton.svelte";
   import InboxList from "$lib/components/mado/InboxList.svelte";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
-
-  let refreshing = $state(false);
-  async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
-    try {
-      await invalidateAll();
-    } finally {
-      refreshing = false;
-    }
-  }
 </script>
 
 <svelte:head>
@@ -25,15 +14,7 @@
 <div data-suisou-layout="stack gap-3" data-suisou="container-s py-4 px-3">
   <div data-suisou-layout="row between">
     <h1 data-suisou-text="fs-24 fw-700">受信トレイ</h1>
-    <button
-      data-suisou-button="icon"
-      onclick={refresh}
-      disabled={refreshing}
-      title="更新"
-      aria-label="更新"
-    >
-      <RefreshCw class={refreshing ? "spin" : ""} />
-    </button>
+    <RefreshButton />
   </div>
 
   {#if !data.dmTouched}
@@ -46,14 +27,3 @@
 
   <InboxList inbox={data.inbox} ownerAvatar={data.session?.avatar} />
 </div>
-
-<style>
-  :global(.spin) {
-    animation: spin 800ms linear infinite;
-  }
-  @keyframes spin {
-    to {
-      rotate: 360deg;
-    }
-  }
-</style>
