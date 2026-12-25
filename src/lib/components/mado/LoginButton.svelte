@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { startLogin } from "$lib/api.js";
+  import { failureText, startLogin } from "$lib/api.js";
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
   import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
@@ -29,6 +29,7 @@
   let handle = $state("");
   let busy = $state<"bsky" | "handle" | null>(null);
   let errorText = $state("");
+  let failedDialog = $state<HTMLDialogElement>();
 
   async function login(kind: "bsky" | "handle") {
     busy = kind;
@@ -44,7 +45,8 @@
     } catch (err) {
       busy = null;
       if (kind === "bsky") {
-        window.location.href = "/?login_error=1";
+        errorText = failureText(err, "ログインできませんでした。もう一度お試しください。");
+        failedDialog?.showModal();
       } else {
         errorText = err instanceof Error ? err.message : "ログインできませんでした";
       }
@@ -65,6 +67,22 @@
 
 {#if provider === "bsky"}
   <Button variant={block ? "ghost" : "default"} {block} {leftIcon} loading={busy === "bsky"} disabled={busy !== null} onclick={() => login("bsky")} {...rest}>{label ?? "Blueskyでログイン"}</Button>
+
+  <dialog
+    bind:this={failedDialog}
+    closedby="any"
+    aria-label="ログインできませんでした"
+    data-suisou-tray
+    data-suisou="p-4"
+    data-suisou-text="start"
+  >
+    <form method="dialog" data-suisou-layout="stack gap-3">
+      <ErrorNotice>{errorText}</ErrorNotice>
+      <div data-suisou-layout="row end">
+        <Button type="submit" variant="outline">閉じる</Button>
+      </div>
+    </form>
+  </dialog>
 {:else}
   <Button variant="ghost" {block} {leftIcon} commandfor={dialogId} command="show-modal" {...rest}>{label ?? "ほかのサーバーでログイン"}</Button>
 
