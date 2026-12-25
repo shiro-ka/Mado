@@ -14,9 +14,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (!event.platform) throw new Error("platform is not available");
   const store = new CloudflareStore(event.platform.env);
   let entry: Promise<SessionEntry | undefined> | undefined;
+  const { env } = event.platform;
   event.locals.store = store;
   event.locals.getSessionEntry = () =>
-    (entry ??= getSessionEntry(event.cookies, store));
+    (entry ??= getSessionEntry(event.cookies, env, store));
   event.locals.getSession = () => event.locals.getSessionEntry().then((e) => e?.session);
   const colo = (event.platform?.cf as { colo?: string } | undefined)?.colo;
   const ctx = event.platform.ctx;

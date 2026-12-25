@@ -15,8 +15,11 @@ export interface SessionEntry {
 }
 
 interface SessionMeta {
-  expiresAt: number;
+  expiresAt?: number;
+  ended?: boolean;
 }
+
+const ENDED_SESSION_SECONDS = 600;
 
 function nowSec() {
   return Math.floor(Date.now() / 1000);
@@ -94,6 +97,11 @@ export class CloudflareStore {
     return value ? { session: value, expiresAt: metadata?.expiresAt ?? null } : undefined;
   }
 
+  async isEndedSession(sessionId: string): Promise<boolean> {
+    const { metadata } = await this.env.MADO_SESSION.getWithMetadata<AppSession, SessionMeta>(sessionId, "json");
+    return metadata?.ended === true;
+  }
+
   async setSession(sessionId: string, value: AppSession, ttlSeconds: number): Promise<void> {
     const expiresAt = nowSec() + ttlSeconds;
     await this.env.MADO_SESSION.put(sessionId, JSON.stringify(value), {
@@ -103,7 +111,10 @@ export class CloudflareStore {
   }
 
   async delSession(sessionId: string): Promise<void> {
-    await this.env.MADO_SESSION.delete(sessionId);
+    await this.env.MADO_SESSION.put(sessionId, "null", {
+      expirationTtl: ENDED_SESSION_SECONDS,
+      metadata: { ended: true } satisfies SessionMeta,
+    });
   }
 
   async addUser(did: string): Promise<void> {

@@ -23,13 +23,15 @@ export function d1() {
 }
 
 export function kv() {
-  const map = new Map<string, string>();
+  const map = new Map<string, { value: string; metadata: unknown }>();
+  const read = (key: string, type?: string) => {
+    const value = map.get(key)?.value;
+    return value === undefined ? null : type === "json" ? JSON.parse(value) : value;
+  };
   return {
-    get: async (key: string, type?: string) => {
-      const value = map.get(key);
-      return value === undefined ? null : type === "json" ? JSON.parse(value) : value;
-    },
-    put: async (key: string, value: string) => void map.set(key, value),
+    get: async (key: string, type?: string) => read(key, type),
+    getWithMetadata: async (key: string, type?: string) => ({ value: read(key, type), metadata: map.get(key)?.metadata ?? null }),
+    put: async (key: string, value: string, options?: { metadata?: unknown }) => void map.set(key, { value, metadata: options?.metadata }),
     delete: async (key: string) => void map.delete(key),
   };
 }

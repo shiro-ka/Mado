@@ -20,21 +20,31 @@ type EndedSession = NonNullable<AppSession["replaces"]>[number];
 
 export async function getSessionEntry(
   cookies: Cookies,
+  env: App.Platform["env"],
   store: CloudflareStore
 ): Promise<SessionEntry | undefined> {
   const sessionId = activeSessionId(cookies);
   if (!sessionId) return undefined;
   const entry = await store.getSessionEntry(sessionId);
-  if (!entry) return undefined;
-  const { session } = entry;
-  if (
-    !(await store.hasOAuthSession(store.oauthSessionKey(session.deviceKey, session.did)))
-  ) {
-    await store.delSession(sessionId);
-    cookies.delete(SESSION_COOKIE, { path: "/" });
-    return undefined;
+  if (entry && (await isSignedIn(store, entry))) return entry;
+  if (!entry && !(await store.isEndedSession(sessionId))) return undefined;
+  if (entry) await store.delSession(sessionId);
+
+  const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
+  for (const { id } of rest) {
+    const other = await store.getSessionEntry(id);
+    if (other && (await isSignedIn(store, other))) {
+      setSessionCookie(cookies, env, id);
+      writeAccounts(cookies, env, rest);
+      return other;
+    }
   }
-  return entry;
+  cookies.delete(SESSION_COOKIE, { path: "/" });
+  return undefined;
+}
+
+function isSignedIn(store: CloudflareStore, { session }: SessionEntry): Promise<boolean> {
+  return store.hasOAuthSession(store.oauthSessionKey(session.deviceKey, session.did));
 }
 
 export async function createSession(
