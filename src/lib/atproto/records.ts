@@ -23,26 +23,26 @@ import { NSID, boxUri, rkeyOfUri } from "../urls.js";
 export { NSID };
 
 const textWithin = (maxBytes: number) => z.string().refine((v) => byteLength(v) <= maxBytes);
-const dateText = z.string().refine((v) => !Number.isNaN(Date.parse(v)));
+const dateSchema = z.string().refine((v) => !Number.isNaN(Date.parse(v)));
 
-const boxRecord = z.object({
+const boxRecordSchema = z.object({
   slug: textWithin(64),
   title: textWithin(600),
   description: textWithin(1800).optional(),
   isOpen: z.boolean(),
-  createdAt: dateText,
+  createdAt: dateSchema,
 });
 
-const koeRecord = z.object({
+const koeRecordSchema = z.object({
   box: textWithin(2048),
   body: textWithin(3000),
-  createdAt: dateText,
+  createdAt: dateSchema,
 });
 
-const answerRecord = z.object({
+const answerRecordSchema = z.object({
   koe: textWithin(2048),
   body: textWithin(6000),
-  createdAt: dateText,
+  createdAt: dateSchema,
 });
 
 function refOf(value: unknown, key: "box" | "koe"): string {
@@ -51,7 +51,7 @@ function refOf(value: unknown, key: "box" | "koe"): string {
 }
 
 function toBox(value: unknown, uri: string, cid: string | undefined, did: string): QuestionBox | null {
-  const parsed = boxRecord.safeParse(value);
+  const parsed = boxRecordSchema.safeParse(value);
   if (!parsed.success) return null;
   const record = parsed.data;
   return {
@@ -68,7 +68,7 @@ function toBox(value: unknown, uri: string, cid: string | undefined, did: string
 }
 
 function toKoe(value: unknown, uri: string, cid: string | undefined): Question | null {
-  const parsed = koeRecord.safeParse(value);
+  const parsed = koeRecordSchema.safeParse(value);
   if (!parsed.success) return null;
   const record = parsed.data;
   return {
@@ -82,7 +82,7 @@ function toKoe(value: unknown, uri: string, cid: string | undefined): Question |
 }
 
 function toAnswer(value: unknown, uri: string, cid: string): { koeUri: string; answer: Answer } | null {
-  const parsed = answerRecord.safeParse(value);
+  const parsed = answerRecordSchema.safeParse(value);
   if (!parsed.success) return null;
   const record = parsed.data;
   return {
@@ -193,7 +193,7 @@ export async function writeQuestion(params: {
     };
     return await createAndInvalidate(sessionFetch, ownerDid, NSID.KOE, record, rkey);
   } catch (err) {
-    console.error("[writeQuestion]", err);
+    console.error("[records] writing the koe failed", err);
     return null;
   }
 }
@@ -313,7 +313,7 @@ async function deleteKoesWithAnswers(
     }
     return koeRkeys;
   } catch (err) {
-    console.error("[deleteKoesWithAnswers]", err);
+    console.error("[records] deleting the koes and answers failed", err);
     return null;
   } finally {
     await invalidateRecords(did, NSID.BOX);

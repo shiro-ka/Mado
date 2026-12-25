@@ -228,7 +228,7 @@ export async function renewSession(
   try {
     await store.setSession(sessionId, session, SESSION_TTL);
   } catch (err) {
-    console.error("[renewSession]", err);
+    console.error("[auth] renewing the session failed", err);
     return entry.session;
   }
   setSessionCookie(cookies, env, sessionId);

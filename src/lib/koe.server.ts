@@ -84,7 +84,7 @@ export async function handleSendKoe(
     return count;
   };
   const release = () =>
-    store.releaseLimits(taken).catch((err) => console.error("[handleSendKoe] releasing the send limits failed", err));
+    store.releaseLimits(taken).catch((err) => console.error("[koe] releasing the send limits failed", err));
 
   if ((await take(dedupeKey, RATE_BOX_TTL)) !== 1) {
     await release();
@@ -112,7 +112,7 @@ export async function handleSendKoe(
   const ownerFetch = await ownerSessionPromise;
   const delivering = ownerFetch
     ? deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body }).catch((err) => {
-        console.error("[handleSendKoe] delivering failed", err);
+        console.error("[koe] delivering the new koe failed", err);
         return null;
       })
     : Promise.resolve(null);
@@ -174,13 +174,13 @@ export async function answerKoe(
     ? getKoeRecord(owner.did, rkey)
         .then((koe) => (koe ? getBoxRecord(owner.did, rkeyOfUri(koe.boxUri)) : null))
         .catch((err) => {
-          console.error("[answerKoe] reading the box for the crosspost failed", err);
+          console.error("[koe] reading the box for the crosspost failed", err);
           return null;
         })
     : null;
   const result = await writeAnswer({ sessionFetch: ownerFetch, ownerDid: owner.did, koeUri: input.koeUri, body: input.body });
   if (!result) return refuse(500, "返信の投稿に失敗しました");
-  await store.markHandled(owner.did, rkey).catch((err) => console.error("[answerKoe] markHandled failed", err));
+  await store.markHandled(owner.did, rkey).catch((err) => console.error("[koe] marking the answered koe as handled failed", err));
 
   if (!boxPromise) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
 

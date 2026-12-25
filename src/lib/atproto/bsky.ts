@@ -15,7 +15,7 @@ export async function isFollowing(
     });
     return typeof data.viewer?.following === "string";
   } catch (err) {
-    console.warn("[isFollowing]", err);
+    console.warn("[bsky] reading the follow relation failed", err);
     return null;
   }
 }

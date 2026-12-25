@@ -87,7 +87,7 @@ export async function listAllRecords(
   } while (cursor && out.length < hardCap);
   if (cursor) {
     console.warn(
-      `[listAllRecords] hardCap ${hardCap} reached for ${collection} in ${repo} — older records not loaded`
+      `[atproto] listing stopped at ${hardCap} records for ${collection} in ${repo} — older records not loaded`
     );
   }
   recordScanCache.set(cacheKey, { records: out, at: startedAt });

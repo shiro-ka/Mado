@@ -19,18 +19,18 @@ export const CARD_PALETTE: Record<CardSlot, string[]> = {
   icon: [DEFAULT_STYLE.icon, "#f48d3c", "#9bb93d", "#44c1b8", "#c58ff3", "#f47eb0"],
 };
 
-const colorPart = z.object({
+const colorPartSchema = z.object({
   kind: z.literal("color"),
   value: colorSchema,
 });
 
-export const cardStyleDoc = z.object(
-  Object.fromEntries(CARD_SLOTS.map((slot) => [slot, colorPart.optional()])) as Record<CardSlot, z.ZodOptional<typeof colorPart>>,
+export const cardStyleDocSchema = z.object(
+  Object.fromEntries(CARD_SLOTS.map((slot) => [slot, colorPartSchema.optional()])) as Record<CardSlot, z.ZodOptional<typeof colorPartSchema>>,
 );
-export type CardStyleDoc = z.infer<typeof cardStyleDoc>;
+export type CardStyleDoc = z.infer<typeof cardStyleDocSchema>;
 
 export function parseCardStyle(raw: unknown): CardStyleDoc {
-  const parsed = cardStyleDoc.safeParse(raw);
+  const parsed = cardStyleDocSchema.safeParse(raw);
   return parsed.success ? parsed.data : {};
 }
 
