@@ -17,7 +17,7 @@
   let followBusy = $state(false);
   let followErrorText = $state<string | null>(null);
   let toggleBusy = $state(false);
-  let toggleFailed = $state(false);
+  let toggleErrorText = $state("");
 
   const profileUrl = $derived(
     data.official ? bskyProfileUrl(data.official.handle) : "#"
@@ -39,12 +39,12 @@
 
   async function persistToggle(next: boolean) {
     toggleBusy = true;
-    toggleFailed = false;
+    toggleErrorText = "";
     try {
       await saveNotificationPrefs(next);
-    } catch {
+    } catch (err) {
       enabled = !next;
-      toggleFailed = true;
+      toggleErrorText = failureText(err, "設定の保存に失敗しました。時間をおいてもう一度お試しください。");
     } finally {
       toggleBusy = false;
     }
@@ -85,10 +85,10 @@
         </span>
       </label>
 
-      {#if toggleFailed}
+      {#if toggleErrorText}
         <p data-suisou-layout="row" data-suisou-text="fs-12" data-suisou="error p-3" role="alert">
           <AlertCircle data-suisou-text="fs-16" />
-          設定の保存に失敗しました。時間をおいてもう一度お試しください。
+          {toggleErrorText}
         </p>
       {/if}
 

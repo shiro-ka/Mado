@@ -1,6 +1,5 @@
 import { page } from "$app/state";
-import { invalidateAll } from "$app/navigation";
-import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
+import { VIEWER_HEADER } from "./viewerHeader.js";
 
 class ServerMessage extends Error {}
 
@@ -23,8 +22,7 @@ async function call<T = Record<string, unknown>>(url: string, method: string, bo
   } catch {
     throw new Error("通信できませんでした");
   }
-  const data = (await res.json().catch(() => ({}))) as T & { message?: string; code?: string };
-  if (res.status === 409 && data.code === VIEWER_CHANGED) await invalidateAll();
+  const data = (await res.json().catch(() => ({}))) as T & { message?: string };
   if (!res.ok) throw data.message ? new ServerMessage(data.message) : new Error("うまくいきませんでした");
   return data;
 }

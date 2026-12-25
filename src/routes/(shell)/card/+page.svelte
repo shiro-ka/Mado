@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { saveCardStyle } from "$lib/api.js";
+  import { failureText, saveCardStyle } from "$lib/api.js";
   import { untrack } from "svelte";
   import { Save } from "lucide-svelte";
   import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
@@ -21,7 +21,7 @@
   );
   let busy = $state(false);
   let saved = $state(false);
-  let saveFailed = $state(false);
+  let saveErrorText = $state("");
 
   const SAMPLE_TITLE = "窓のタイトルが表示されます";
   const SAMPLE_VOICE = "ここに届いた声が入ります";
@@ -46,12 +46,12 @@
   async function save() {
     busy = true;
     saved = false;
-    saveFailed = false;
+    saveErrorText = "";
     try {
       await saveCardStyle(colors);
       saved = true;
-    } catch {
-      saveFailed = true;
+    } catch (err) {
+      saveErrorText = failureText(err, "保存に失敗しました。時間をおいてもう一度お試しください。");
     } finally {
       busy = false;
     }
@@ -95,8 +95,8 @@
     </div>
   {/each}
 
-  {#if saveFailed}
-    <ErrorNotice>保存に失敗しました。時間をおいてもう一度お試しください。</ErrorNotice>
+  {#if saveErrorText}
+    <ErrorNotice>{saveErrorText}</ErrorNotice>
   {/if}
 
   <div data-suisou-layout="row end">

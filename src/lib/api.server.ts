@@ -2,7 +2,7 @@ import { isHttpError, json, type RequestEvent } from "@sveltejs/kit";
 import type { z } from "zod";
 import { finishAfterDisconnect } from "./requestScope.server.js";
 import type { AppSession, CloudflareStore } from "./store.server.js";
-import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
+import { VIEWER_HEADER } from "./viewerHeader.js";
 
 export function appOrigin(env: App.Platform["env"]): string {
   if (!env.APP_URL) throw new Error("APP_URL is not set");
@@ -32,10 +32,7 @@ export async function withSession<E extends RequestEvent>(
   const session = await event.locals.getSession();
   if (!session) return jsonError(401, "ログインが必要です");
   if (event.request.headers.get(VIEWER_HEADER) !== session.did) {
-    return json(
-      { message: "別のタブでアカウントが切り替わったので、実行しませんでした。画面をいまのアカウントに更新したので、確かめてからもう一度お試しください", code: VIEWER_CHANGED },
-      { status: 409 },
-    );
+    return jsonError(409, "別のタブでアカウントが切り替わったので、実行しませんでした。元のアカウントに戻してからもう一度お試しください。いまのアカウントで続けるときは、ページを読み込み直してください");
   }
   try {
     return await finishAfterDisconnect(handler({ event, env: event.platform!.env, store: event.locals.store, session }));
