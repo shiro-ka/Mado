@@ -27,6 +27,7 @@
   const charCount = $derived(typeof value === "string" ? graphemeLength(value) : 0);
   const isNearLimit = $derived(maxGraphemes ? charCount > maxGraphemes * 0.8 : false);
   const isOverLimit = $derived(maxGraphemes ? charCount > maxGraphemes : false);
+  const shownError = $derived(error ?? (isOverLimit ? `${maxGraphemes}文字以内で入力してください` : undefined));
 </script>
 
 <div data-suisou-layout="stack">
@@ -54,12 +55,12 @@
     data-suisou="w-full"
     id={inputId}
     bind:value
-    aria-invalid={error ? "true" : undefined}
+    aria-invalid={shownError ? "true" : undefined}
     {...restProps}
   ></textarea>
 
-  {#if error}
-    <p data-suisou-text="fs-12" class="error">{error}</p>
+  {#if shownError}
+    <p data-suisou-text="fs-12" class="error">{shownError}</p>
   {:else if helper}
     <p data-suisou-text="fs-12" data-suisou="note">{helper}</p>
   {/if}

@@ -8,7 +8,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   if (!session) throw redirect(303, "/?next=/card");
   const [card, prof] = await Promise.all([
     locals.store.getCardStyle(session.did),
-    getProfile(session.did),
+    getProfile(session.did).catch(() => null),
   ]);
   const handle = prof?.handle ?? session.handle;
   return {
