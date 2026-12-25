@@ -4,8 +4,8 @@ import { z } from "zod";
 import { createOAuthClient, OAUTH_SCOPE, LEGACY_OAUTH_SCOPE } from "$lib/oauth.server.js";
 import { startLogin } from "$lib/loginNonce.server.js";
 import { jsonError, readJson } from "$lib/api.server.js";
+import { BSKY_SOCIAL } from "$lib/urls.js";
 
-const BSKY_ENTRYWAY = "https://bsky.social";
 const LOGIN_WINDOW_SECONDS = 10 * 60;
 const LOGIN_MAX_PER_WINDOW = 30;
 
@@ -35,7 +35,7 @@ export const POST: RequestHandler = async ({ request, cookies, platform, locals 
     const client = await createOAuthClient(env, locals.store);
     const state = startLogin(cookies, env, next);
     const authorize = (scope: string) =>
-      client.authorize(handle ?? BSKY_ENTRYWAY, {
+      client.authorize(handle ?? BSKY_SOCIAL, {
         scope,
         state,
         prompt: addAccount ? "select_account" : undefined,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bskyProfileUrl } from "$lib/urls.js";
   import { failureText, followOfficial, saveNotificationPrefs } from "$lib/api.js";
   import { untrack } from "svelte";
   import { Bell, Check, AlertCircle, UserPlus, ArrowLeft } from "lucide-svelte";
@@ -18,7 +19,7 @@
   let toggleError = $state(false);
 
   const profileUrl = $derived(
-    data.official ? `https://bsky.app/profile/${data.official.handle}` : "#"
+    data.official ? bskyProfileUrl(data.official.handle) : "#"
   );
 
   async function follow() {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bskyProfileUrl } from "$lib/urls.js";
   import { onMount } from "svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
 
@@ -17,7 +18,7 @@
 <div data-suisou-layout="stack gap-2 center" data-suisou-text="fs-12 center" data-suisou="py-4 px-3">
   <div data-suisou-layout="row gap-1 center">
     {#if officialHandle}
-      <a href={`https://bsky.app/profile/${officialHandle}`} target="_blank" rel="noopener noreferrer" data-suisou-button="icon" aria-label="Bluesky" title="Bluesky" data-suisou="note" class="sub">
+      <a href={bskyProfileUrl(officialHandle)} target="_blank" rel="noopener noreferrer" data-suisou-button="icon" aria-label="Bluesky" title="Bluesky" data-suisou="note" class="sub">
         <BlueskyIcon size="1.25rem" />
       </a>
     {/if}

@@ -5,6 +5,7 @@ import { getProfile } from "$lib/atproto/index.js";
 import { customAlphabet } from "nanoid";
 import { finishLogin } from "$lib/loginNonce.server.js";
 import { appOrigin } from "$lib/api.server.js";
+import { BSKY_SOCIAL } from "$lib/urls.js";
 
 export const GET: RequestHandler = async ({ url, cookies, platform, locals }) => {
   const env = platform!.env;
@@ -44,7 +45,7 @@ export const GET: RequestHandler = async ({ url, cookies, platform, locals }) =>
     if (!handle) {
       try {
         const res = await fetch(
-          `https://bsky.social/xrpc/com.atproto.repo.describeRepo?repo=${encodeURIComponent(did)}`
+          `${BSKY_SOCIAL}/xrpc/com.atproto.repo.describeRepo?repo=${encodeURIComponent(did)}`
         );
         if (res.ok) {
           const data = (await res.json()) as { handle?: string };

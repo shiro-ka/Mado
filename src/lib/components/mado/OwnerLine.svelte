@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bskyProfileUrl } from "$lib/urls.js";
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
@@ -25,7 +26,7 @@
       data-suisou-layout="row"
       data-suisou-text="fs-12 link"
       data-suisou="accent"
-      href={`https://bsky.app/profile/${handle}`}
+      href={bskyProfileUrl(handle)}
       target="_blank"
       rel="noopener noreferrer"
     >

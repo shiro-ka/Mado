@@ -1,6 +1,6 @@
 <script lang="ts">
   import { User, ChevronRight } from "lucide-svelte";
-  import { formatDate } from "$lib/utils.js";
+  import { formatDate } from "$lib/date.js";
   import { truncate } from "$lib/text.js";
   import type { SentItem } from "$lib/../types/index.js";
 

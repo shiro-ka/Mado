@@ -3,11 +3,11 @@ import type { CloudflareStore } from "./store.js";
 import { resolveHandle } from "./atproto/index.js";
 import { truncate } from "./text.js";
 import { appOrigin } from "./api.server.js";
+import { BSKY_SOCIAL } from "./urls.js";
 
 const CHAT_PROXY_DID = "did:web:api.bsky.chat";
 const CHAT_SERVICE_TYPE = "bsky_chat";
 const OFFICIAL_SESSION_KEY = "official:chat-session";
-const DEFAULT_OFFICIAL_PDS = "https://bsky.social";
 
 type Env = App.Platform["env"];
 
@@ -29,7 +29,7 @@ async function officialAgent(env: Env): Promise<AtpAgent | null> {
   let storedTokens: string | null = null;
   const tokensOf = (session: AtpSessionData) => `${session.accessJwt}\n${session.refreshJwt}`;
   const agent = new AtpAgent({
-    service: env.MADO_OFFICIAL_PDS ?? DEFAULT_OFFICIAL_PDS,
+    service: env.MADO_OFFICIAL_PDS ?? BSKY_SOCIAL,
     persistSession: (_evt, session) => {
       if (!session || tokensOf(session) === storedTokens) return;
       storedTokens = tokensOf(session);

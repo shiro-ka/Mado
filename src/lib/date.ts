@@ -1,9 +1,4 @@
 import { format, formatDistanceToNow, isToday, isYesterday } from "date-fns";
-
-export type WithElementRef<T, E extends HTMLElement = HTMLElement> = T & {
-  ref?: E | null;
-};
-
 import { ja } from "date-fns/locale";
 
 export function formatDate(dateString: string): string {
@@ -30,10 +25,4 @@ export function formatDate(dateString: string): string {
 export function formatDateFull(dateString: string): string {
   const date = new Date(dateString);
   return format(date, "yyyy年M月d日 HH:mm", { locale: ja });
-}
-
-export function bskyPostUrl(atUri: string): string | null {
-  const m = atUri.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/]+)$/);
-  if (!m) return null;
-  return `https://bsky.app/profile/${m[1]}/post/${m[2]}`;
 }

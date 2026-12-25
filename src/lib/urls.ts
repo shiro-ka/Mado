@@ -4,6 +4,18 @@ export const NSID = {
   ANSWER: "blue.mado.answer",
 } as const;
 
+export const BSKY_SOCIAL = "https://bsky.social";
+
+export function bskyProfileUrl(handle: string): string {
+  return `https://bsky.app/profile/${handle}`;
+}
+
+export function bskyPostUrl(atUri: string): string | null {
+  const m = atUri.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/]+)$/);
+  if (!m) return null;
+  return `${bskyProfileUrl(m[1])}/post/${m[2]}`;
+}
+
 export function profilePath(handle: string): string {
   return `/@${handle}`;
 }

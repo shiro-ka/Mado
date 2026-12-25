@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
-  import type { WithElementRef } from "$lib/utils.js";
+
+  type WithElementRef<T, E extends HTMLElement = HTMLElement> = T & { ref?: E | null };
 
   export type ButtonVariant = "default" | "outline" | "ghost" | "destructive";
 

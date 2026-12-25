@@ -1,7 +1,7 @@
 <script lang="ts">
   import OgMeta from "$lib/components/shell/OgMeta.svelte";
   import { failureText, markHeard, markSentRead, markUnheard } from "$lib/api.js";
-  import { boxPath, koePath, ogImagePath } from "$lib/urls.js";
+  import { boxPath, koePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
   import { ArrowLeft, User, Lock, MessageCircle, Archive, ArchiveRestore } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
   import { invalidateAll } from "$app/navigation";
@@ -10,7 +10,7 @@
   import OwnerLine from "$lib/components/mado/OwnerLine.svelte";
   import BlockButton from "$lib/components/mado/BlockButton.svelte";
   import DeleteQuestionButton from "$lib/components/mado/DeleteQuestionButton.svelte";
-  import { formatDateFull } from "$lib/utils.js";
+  import { formatDateFull } from "$lib/date.js";
   import { CATCHPHRASE } from "$lib/brand.js";
   import type { PageData } from "./$types";
 
@@ -118,7 +118,7 @@
               data-suisou-item="media-tail"
               icon
               variant="ghost"
-              href={`https://bsky.app/profile/${data.senderProfile.handle}`}
+              href={bskyProfileUrl(data.senderProfile.handle)}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Bluesky のプロフィールを開く"

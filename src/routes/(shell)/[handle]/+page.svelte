@@ -1,7 +1,7 @@
 <script lang="ts">
   import LoadFailed from "$lib/components/mado/LoadFailed.svelte";
   import OgMeta from "$lib/components/shell/OgMeta.svelte";
-  import { profilePath, ogImagePath } from "$lib/urls.js";
+  import { profilePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
   import { MessageCircle, Plus } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -63,7 +63,7 @@
         data-suisou-layout="row"
         data-suisou-text="fs-12 link"
         data-suisou="accent"
-        href={`https://bsky.app/profile/${profile?.handle ?? data.cleanHandle}`}
+        href={bskyProfileUrl(profile?.handle ?? data.cleanHandle)}
         target="_blank"
         rel="noopener noreferrer"
       >

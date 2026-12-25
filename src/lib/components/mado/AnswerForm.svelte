@@ -4,7 +4,7 @@
   import { AlertCircle } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
   import PostForm from "$lib/components/mado/PostForm.svelte";
-  import { bskyPostUrl } from "$lib/utils.js";
+  import { bskyPostUrl } from "$lib/urls.js";
 
   interface Props {
     koeUri: string;

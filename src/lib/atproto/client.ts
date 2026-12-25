@@ -4,8 +4,8 @@ import type { SessionFetch } from "../oauth.server.js";
 import { sharedInRequest } from "../requestScope.server.js";
 import { edgeGet, edgePut } from "../edgeCache.server.js";
 import { memoryCache } from "../memoryCache.js";
+import { BSKY_SOCIAL } from "../urls.js";
 
-const DEFAULT_PDS = "https://bsky.social";
 const APPVIEW_URL = "https://public.api.bsky.app";
 
 const agents = memoryCache<AtpAgent>(Infinity, 200);
@@ -20,7 +20,7 @@ function agentFor(service: string): AtpAgent {
 }
 
 function handleResolverAgent(): AtpAgent {
-  return agentFor(DEFAULT_PDS);
+  return agentFor(BSKY_SOCIAL);
 }
 
 export function isGone(err: unknown): boolean {
