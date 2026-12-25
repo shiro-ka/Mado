@@ -47,4 +47,15 @@ describe("OAuth のセッションの保存先", () => {
     await store.getOAuthSession(KEY);
     expect(await store.hasOAuthSession(KEY)).toBe(true);
   });
+
+  it("更新した鍵は、消されたあとには書き戻さない", async () => {
+    const { store } = setup();
+    const next = { tokenSet: { ...VALUE.tokenSet, refresh_token: "r2" } };
+    await store.setOAuthSession(KEY, VALUE);
+    expect(await store.updateOAuthSession(KEY, next)).toBe(true);
+    expect(await store.getOAuthSession(KEY)).toEqual(next);
+    await store.delOAuthSession(KEY);
+    expect(await store.updateOAuthSession(KEY, next)).toBe(false);
+    expect(await store.hasOAuthSession(KEY)).toBe(false);
+  });
 });

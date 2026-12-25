@@ -24,11 +24,10 @@ function refreshTokenOf(raw: unknown): string | undefined {
   return typeof token === "string" ? token : undefined;
 }
 
-async function setWithRetry(store: { set: (k: string, v: unknown) => Promise<void> }, key: string, value: unknown) {
+async function withRetry<T>(write: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await store.set(key, value);
-      return;
+      return await write();
     } catch (err) {
       if (attempt >= STORE_RETRIES) throw err;
       console.warn("[oauth] store write failed, retrying:", err);
@@ -61,15 +60,18 @@ function wrapDpopStore<T>(
   store: {
     get: (k: string) => Promise<unknown>;
     set: (k: string, v: unknown) => Promise<void>;
+    update?: (k: string, v: unknown) => Promise<boolean>;
     del: (k: string) => Promise<void>;
   },
   report?: (event: SessionEvent, key: string) => Promise<void>,
 ) {
   const seenRefreshToken = new Map<string, string>();
+  const known = new Set<string>();
   return {
     async get(key: string): Promise<T | undefined> {
       const raw = (await store.get(key)) as (Record<string, unknown> & { dpopJwk?: Record<string, unknown> }) | undefined;
       if (!raw) return undefined;
+      known.add(key);
       const token = refreshTokenOf(raw);
       if (token) seenRefreshToken.set(key, token);
       const { dpopJwk, ...rest } = raw;
@@ -85,7 +87,13 @@ function wrapDpopStore<T>(
         if (!dpopJwk) throw new Error("Private DPoP JWK is missing.");
         stored = { ...rest, dpopJwk };
       }
-      await setWithRetry(store, key, stored);
+      const { update } = store;
+      if (update && known.has(key)) {
+        if (!(await withRetry(() => update(key, stored)))) throw new Error("the session was ended while it was being refreshed");
+      } else {
+        await withRetry(() => store.set(key, stored));
+        known.add(key);
+      }
       const token = refreshTokenOf(stored);
       if (token) seenRefreshToken.set(key, token);
     },
@@ -99,6 +107,7 @@ function wrapDpopStore<T>(
         }
       }
       seenRefreshToken.delete(key);
+      known.delete(key);
       await store.del(key);
       await report?.(seen ? "deleted-same-token" : "deleted-unread", key);
     },
@@ -236,6 +245,7 @@ export async function createOAuthClient(
     sessionStore: wrapDpopStore({
       get: (k) => store.getOAuthSession(sessionKey(k)),
       set: (k, v) => store.setOAuthSession(sessionKey(k), v),
+      update: (k, v) => store.updateOAuthSession(sessionKey(k), v),
       del: (k) => store.delOAuthSession(sessionKey(k)),
     }, sessionEventReporter(env)),
   });

@@ -61,6 +61,14 @@ export class CloudflareStore {
       .run();
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async updateOAuthSession(key: string, value: any): Promise<boolean> {
+    const row = await this.env.DB.prepare("UPDATE oauth_sessions SET value = ?1, updated_at = ?2 WHERE key = ?3 RETURNING key")
+      .bind(JSON.stringify(value), nowSec(), key)
+      .first();
+    return row !== null;
+  }
+
   async delOAuthSession(key: string): Promise<void> {
     await Promise.all([
       this.env.DB.prepare("DELETE FROM oauth_sessions WHERE key = ?").bind(key).run(),
