@@ -1,5 +1,6 @@
 <script lang="ts">
   import BackLink from "$lib/components/ui/BackLink.svelte";
+  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { failureText, markHandled, markSentRead, markUnhandled } from "$lib/api.js";
   import { boxPath, koePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
@@ -20,9 +21,10 @@
   $effect(() => {
     if (data.isOwner || !data.session) return;
     const latest = data.answers.at(-1)?.createdAt;
-    if (latest) markSentRead(data.ownerDid, data.question.rkey, latest).catch(() => {});
+    if (latest) markSentRead(data.ownerDid, data.question.rkey, latest).catch((err) => console.warn("[koe] marking the answers as read failed", err));
   });
 
+  let deleteErrorText = $state("");
   let busy = $state(false);
   let toggleFailed = $state<string | null>(null);
   async function toggleHandled() {
@@ -170,10 +172,13 @@
       {#if data.senderDid}
         <BlockButton senderDid={data.senderDid} isBlocked={data.senderBlocked} />
       {/if}
-      <DeleteQuestionButton rkey={data.question.rkey} />
+      <DeleteQuestionButton rkey={data.question.rkey} bind:errorText={deleteErrorText} />
     </div>
     {#if toggleFailed}
       <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{toggleFailed}</p>
+    {/if}
+    {#if deleteErrorText}
+      <ErrorNotice>{deleteErrorText}</ErrorNotice>
     {/if}
   {/if}
 </div>

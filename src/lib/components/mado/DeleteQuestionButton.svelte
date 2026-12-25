@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { deleteKoe } from "$lib/api.js";
+  import { deleteKoe, failureText } from "$lib/api.js";
   import { Trash2 } from "lucide-svelte";
   import { goto } from "$app/navigation";
   import Button from "$lib/components/ui/Button.svelte";
 
   interface Props {
     rkey: string;
+    errorText?: string;
   }
 
-  let { rkey }: Props = $props();
+  let { rkey, errorText = $bindable("") }: Props = $props();
 
   type State = "idle" | "confirm" | "submitting" | "error";
   let state = $state<State>("idle");
@@ -16,6 +17,7 @@
   async function handleClick() {
     if (state === "idle" || state === "error") {
       state = "confirm";
+      errorText = "";
       return;
     }
 
@@ -24,8 +26,9 @@
       try {
         await deleteKoe(rkey);
         await goto("/receive", { invalidateAll: true });
-      } catch {
+      } catch (err) {
         state = "error";
+        errorText = failureText(err, "削除できませんでした");
       }
     }
   }

@@ -76,12 +76,15 @@
   const publicUrl = $derived(data.origin + boxPath(data.cleanHandle, data.box.slug));
   const publicUrlDisplay = $derived(publicUrl.replace(/^https?:\/\//, ""));
   let copied = $state(false);
+  let copyFailed = $state(false);
   async function copyUrl() {
+    copyFailed = false;
     try {
       await navigator.clipboard.writeText(publicUrl);
       copied = true;
       setTimeout(() => (copied = false), 2000);
     } catch {
+      copyFailed = true;
     }
   }
 
@@ -170,6 +173,9 @@
       </Button>
     </div>
   </div>
+  {#if copyFailed}
+    <ErrorNotice>コピーできませんでした</ErrorNotice>
+  {/if}
 
   <div data-suisou-tray data-suisou-item="media" data-suisou-layout="center">
     <Pin data-suisou-item="media-figure" data-suisou-text="fs-16" data-suisou="note" />
