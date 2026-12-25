@@ -113,11 +113,17 @@ export async function xrpc<T = unknown>(params: {
   return res.json() as Promise<T>;
 }
 
+const INVALID_HANDLE = "handle.invalid";
+
+function linkableHandle(profile: { did: string; handle: string }): string {
+  return profile.handle === INVALID_HANDLE ? profile.did : profile.handle;
+}
+
 export async function getProfile(handleOrDid: string) {
   const agent = appViewAgent();
   try {
     const res = await agent.getProfile({ actor: handleOrDid });
-    return { ...res.data, displayName: res.data.displayName || undefined };
+    return { ...res.data, handle: linkableHandle(res.data), displayName: res.data.displayName || undefined };
   } catch (err) {
     if (isGone(err)) return null;
     unreachable(err);
@@ -132,7 +138,7 @@ export async function getProfiles(dids: string[]) {
     chunks.map((actors) => agent.getProfiles({ actors }).then((res) => res.data.profiles, () => [])),
   );
   const out = new Map<string, { handle: string; displayName?: string; avatar?: string }>();
-  for (const p of results.flat()) out.set(p.did, { handle: p.handle, displayName: p.displayName || undefined, avatar: p.avatar });
+  for (const p of results.flat()) out.set(p.did, { handle: linkableHandle(p), displayName: p.displayName || undefined, avatar: p.avatar });
   return out;
 }
 
