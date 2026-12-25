@@ -19,7 +19,8 @@ export const handle: Handle = async ({ event, resolve }) => {
     (entry ??= getSessionEntry(event.cookies, store));
   event.locals.getSession = () => event.locals.getSessionEntry().then((e) => e?.session);
   const colo = (event.platform?.cf as { colo?: string } | undefined)?.colo;
-  const run = () => withRequestScope(colo, async () => resolve(event));
+  const ctx = event.platform.ctx;
+  const run = () => withRequestScope(colo, async () => resolve(event), (work) => ctx?.waitUntil(work));
   if (!timing) return run();
   return traced(`${event.request.method} ${event.url.pathname}`, run);
 };

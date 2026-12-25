@@ -5,7 +5,7 @@ import type { CloudflareStore } from "./store.server.js";
 import { appOrigin } from "./api.server.js";
 import { edgeGet, edgePut } from "./edgeCache.server.js";
 import { memoryCache } from "./memoryCache.js";
-import { requestColo } from "./requestScope.server.js";
+import { finishAfterDisconnect, requestColo } from "./requestScope.server.js";
 
 export type SessionFetch = (pathname: string, init?: RequestInit) => Promise<Response>;
 
@@ -167,6 +167,22 @@ export const OAUTH_SCOPE = [
 
 export const LEGACY_OAUTH_SCOPE = "atproto transition:generic";
 
+async function withStoreLock<T>(store: CloudflareStore, lockKey: string, fn: () => T | PromiseLike<T>): Promise<T> {
+  const token = crypto.randomUUID();
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  while (Date.now() < deadline) {
+    if (await store.acquireLock(lockKey, token, 60)) {
+      try {
+        return await fn();
+      } finally {
+        await store.releaseLock(lockKey, token);
+      }
+    }
+    await new Promise((r) => setTimeout(r, LOCK_RETRY_WAIT_MS + Math.floor(Math.random() * 200)));
+  }
+  throw new Error("timed out waiting for the OAuth lock");
+}
+
 export async function createOAuthClient(
   env: App.Platform["env"],
   store: CloudflareStore,
@@ -193,22 +209,8 @@ export async function createOAuthClient(
         const name = algorithm.name.toUpperCase().replace(/^SHA/, "SHA-");
         return new Uint8Array(await crypto.subtle.digest(name, bytes as unknown as ArrayBuffer));
       },
-      requestLock: async <T>(name: string, fn: () => T | PromiseLike<T>): Promise<T> => {
-        const lockKey = deviceKey ? `oauthlock:${deviceKey}:${name}` : `oauthlock:${name}`;
-        const token = crypto.randomUUID();
-        const deadline = Date.now() + LOCK_WAIT_MS;
-        while (Date.now() < deadline) {
-          if (await store.acquireLock(lockKey, token, 60)) {
-            try {
-              return await fn();
-            } finally {
-              await store.releaseLock(lockKey, token);
-            }
-          }
-          await new Promise((r) => setTimeout(r, LOCK_RETRY_WAIT_MS + Math.floor(Math.random() * 200)));
-        }
-        throw new Error(`timed out waiting for the OAuth lock ${name}`);
-      },
+      requestLock: <T>(name: string, fn: () => T | PromiseLike<T>): Promise<T> =>
+        finishAfterDisconnect(withStoreLock(store, deviceKey ? `oauthlock:${deviceKey}:${name}` : `oauthlock:${name}`, fn)),
     },
     clientMetadata: {
       client_id: `${appUrl}/api/oauth/client-metadata.json`,
@@ -273,7 +275,7 @@ export async function restoreAnyOAuthSession(
 
 export type OAuthSessionCheck =
   | { status: "valid" }
-  | { status: "revoked" }
+  | { status: "revoked"; reason: string }
   | { status: "error"; error: unknown };
 
 export async function checkOAuthSession(
@@ -282,14 +284,16 @@ export async function checkOAuthSession(
   did: string,
   deviceKey: string
 ): Promise<OAuthSessionCheck> {
-  if (!(await store.hasOAuthSession(store.oauthSessionKey(deviceKey, did))))
-    return { status: "revoked" };
+  const key = store.oauthSessionKey(deviceKey, did);
+  if (!(await store.hasOAuthSession(key))) return { status: "revoked", reason: "no stored session" };
   try {
     const client = await createOAuthClient(env, store, deviceKey);
     await client.restore(did);
     return { status: "valid" };
   } catch (err) {
-    if (isRevocationError(err)) return { status: "revoked" };
+    if (isRevocationError(err) && !(await store.hasOAuthSession(key))) {
+      return { status: "revoked", reason: err instanceof Error ? err.message : "revoked" };
+    }
     return { status: "error", error: err };
   }
 }

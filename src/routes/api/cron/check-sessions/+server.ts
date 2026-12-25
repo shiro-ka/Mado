@@ -62,6 +62,7 @@ export const GET: RequestHandler = async ({ request, platform }) => {
         }
         await store.forgetDevice(deviceKey, did);
         revoked++;
+        console.warn(`[cron/check-sessions] revoked: ${check.reason}`);
       } else {
         errored++;
         if (isSubrequestLimitError(check.error)) subrequestLimited++;

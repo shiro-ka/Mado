@@ -1,11 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-type Scope = { colo?: string; shared: Map<string, Promise<unknown>> };
+type WaitUntil = (work: Promise<unknown>) => void;
+type Scope = { colo?: string; waitUntil?: WaitUntil; shared: Map<string, Promise<unknown>> };
 
 const als = new AsyncLocalStorage<Scope>();
 
-export function withRequestScope<T>(colo: string | undefined, run: () => T): T {
-  return als.run({ colo, shared: new Map() }, run);
+export function withRequestScope<T>(colo: string | undefined, run: () => T, waitUntil?: WaitUntil): T {
+  return als.run({ colo, waitUntil, shared: new Map() }, run);
+}
+
+export function finishAfterDisconnect<T>(work: Promise<T>): Promise<T> {
+  als.getStore()?.waitUntil?.(work.catch(() => {}));
+  return work;
 }
 
 export function requestColo(): string | undefined {
