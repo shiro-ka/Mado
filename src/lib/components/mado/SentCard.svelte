@@ -49,8 +49,8 @@
   </div>
 {/snippet}
 
-<div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" data-suisou="p-0" aria-busy={loading || undefined} inert={loading}>
-  <div data-suisou="bd-bottom py-1 px-2" data-suisou-layout="row between">
+<div data-suisou-tray={item.href ? "link" : ""} data-suisou-layout="stack gap-0" aria-busy={loading || undefined} inert={loading}>
+  <div data-suisou-tray="bleed" data-suisou="bd-bottom py-1 px-2" data-suisou-layout="row between">
     <span data-suisou-layout="row gap-1 grow">
       {@render circle(item.ownerAvatar, "small")}
       {#if name}
@@ -71,12 +71,12 @@
     </span>
   </div>
   {#if item.href}
-    <a href={item.href} data-suisou-item="media" data-suisou="p-2">
+    <a href={item.href} data-suisou-item="media">
       {@render content()}
       <span data-suisou-item="media-tail" class="go"><ChevronRight data-suisou="note" /></span>
     </a>
   {:else}
-    <div data-suisou-item="media" data-suisou="p-2">
+    <div data-suisou-item="media">
       {@render content()}
     </div>
   {/if}

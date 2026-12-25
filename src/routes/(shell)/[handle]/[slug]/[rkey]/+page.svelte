@@ -64,7 +64,7 @@
     {#if data.isOwner}
       <a href={boxPath(data.cleanHandle, data.box.slug)} data-suisou-item="media" data-suisou="bd-bottom py-2 px-4">
         <span data-suisou-item="media-content">
-          <span data-suisou-text="fs-14 fw-500">{data.box.title}</span>
+          <h1 data-suisou-text="fs-14 fw-500">{data.box.title}</h1>
           {#if data.box.description}
             <span data-suisou-text="fs-12" data-suisou="note">{data.box.description}</span>
           {/if}
@@ -77,7 +77,7 @@
         avatar={data.ownerAvatar}
         data-suisou="bd-bottom px-4 py-3"
       >
-        <a href={boxPath(data.cleanHandle, data.box.slug)} data-suisou-text="fs-14 fw-500">{data.box.title}</a>
+        <h1 data-suisou-text="fs-14 fw-500"><a href={boxPath(data.cleanHandle, data.box.slug)}>{data.box.title}</a></h1>
         {#if data.box.description}
           <span data-suisou-text="fs-12" data-suisou="note">{data.box.description}</span>
         {/if}
