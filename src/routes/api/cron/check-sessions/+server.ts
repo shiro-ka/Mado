@@ -5,7 +5,7 @@ import { checkOAuthSession, isSubrequestLimitError } from "$lib/oauth.server.js"
 import { jsonError } from "$lib/api.server.js";
 
 const KV_SETTLE_SECONDS = 5 * 60;
-const DEVICES_PER_RUN = 5;
+const DEVICES_PER_RUN = 4;
 const MAX_REVOKED_PER_RUN = 2;
 
 function todaysBatch<T>(devices: T[]): T[] {
