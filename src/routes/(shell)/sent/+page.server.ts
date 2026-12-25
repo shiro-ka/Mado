@@ -1,6 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { getAnswersByOwner, getProfiles, listBoxes } from "$lib/atproto/index.js";
+import { requestColo } from "$lib/requestScope.server.js";
 import type { SentItem } from "$lib/types.js";
 import { koePath, koeUri } from "$lib/urls.js";
 
@@ -13,7 +14,15 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
+function recordOwnerCount(env: App.Platform["env"] | undefined, owners: number) {
+  try {
+    env?.EVENTS?.writeDataPoint({ blobs: ["sent-owners", requestColo() ?? "?"], doubles: [1, owners], indexes: ["sent-owners"] });
+  } catch (err) {
+    console.warn("[/sent] recording the owner count failed", err);
+  }
+}
+
+export const load: PageServerLoad = async ({ locals, platform }) => {
   const session = await locals.getSession();
   if (!session) throw redirect(303, "/?next=/sent");
 
@@ -24,6 +33,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       const refs = await store.listSent(session.did, 200);
 
       const owners = [...new Set(refs.map((r) => r.ownerDid))];
+      recordOwnerCount(platform?.env, owners.length);
       const [perOwner, profiles] = await Promise.all([
         Promise.all(
           owners.map(async (did) => {
