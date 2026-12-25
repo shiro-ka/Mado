@@ -3,7 +3,7 @@ import { createOAuthClient } from "$lib/oauth.server.js";
 import { createSession } from "$lib/auth.server.js";
 import { getProfile } from "$lib/atproto/index.js";
 import { customAlphabet } from "nanoid";
-import { safeNext } from "$lib/loginNext.js";
+import { finishLogin } from "$lib/loginNonce.server.js";
 import { appOrigin } from "$lib/api.server.js";
 
 export const GET: RequestHandler = async ({ url, cookies, platform, locals }) => {
@@ -29,6 +29,14 @@ export const GET: RequestHandler = async ({ url, cookies, platform, locals }) =>
     )();
     const client = await createOAuthClient(env, store, deviceKey);
     const { session, state } = await client.callback(url.searchParams);
+    const login = finishLogin(cookies, state);
+    if (!login.ok) {
+      await session.signOut().catch((err) => console.warn("[/api/auth/callback] revoking the unmatched login failed:", err));
+      return new Response(null, {
+        status: 302,
+        headers: { Location: `${appUrl}/?login_error=1` },
+      });
+    }
     const did = session.did;
 
     const profile = await getProfile(did);
@@ -60,7 +68,7 @@ export const GET: RequestHandler = async ({ url, cookies, platform, locals }) =>
 
     return new Response(null, {
       status: 302,
-      headers: { Location: `${appUrl}${safeNext(state) ?? "/receive"}` },
+      headers: { Location: `${appUrl}${login.next ?? "/receive"}` },
     });
   } catch (err) {
     console.error("[/api/auth/callback]", err);

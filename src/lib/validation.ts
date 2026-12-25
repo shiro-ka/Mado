@@ -28,7 +28,9 @@ export const atUriSchema = z
     "invalid AT-URI"
   );
 
-export const postBodySchema = limitedText(POST_MAX_GRAPHEMES, POST_MAX_BYTES).refine((s) => s.length > 0);
+const VISIBLE_CHAR = /[^\s\u200B-\u200D\u2060\uFEFF]/u;
+
+export const postBodySchema = limitedText(POST_MAX_GRAPHEMES, POST_MAX_BYTES).refine((s) => VISIBLE_CHAR.test(s));
 
 export const boxTitleSchema = z.string().min(1).max(BOX_TITLE_MAX_LENGTH);
 

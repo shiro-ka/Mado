@@ -5,6 +5,15 @@ import { checkOAuthSession, isSubrequestLimitError } from "$lib/oauth.server.js"
 import { fail } from "$lib/api.server.js";
 
 const KV_SETTLE_SECONDS = 5 * 60;
+const DEVICES_PER_RUN = 5;
+const MAX_REVOKED_PER_RUN = 2;
+
+function todaysBatch<T>(devices: T[]): T[] {
+  if (devices.length <= DEVICES_PER_RUN) return devices;
+  const day = Math.floor(Date.now() / 86_400_000);
+  const start = (day * DEVICES_PER_RUN) % devices.length;
+  return Array.from({ length: DEVICES_PER_RUN }, (_, i) => devices[(start + i) % devices.length]);
+}
 
 async function timingSafeEqual(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();
@@ -33,40 +42,41 @@ export const GET: RequestHandler = async ({ request, platform }) => {
 
   const store = new CloudflareStore(env);
   await store.pruneLimits();
-  const devices = await store.listDeviceSessions(Math.floor(Date.now() / 1000) - KV_SETTLE_SECONDS);
-
-  let subrequestLimited = 0;
-  const results = await Promise.allSettled(
-    devices.map(async ({ deviceKey, did }) => {
-      const check = await checkOAuthSession(env, store, did, deviceKey);
-      if (check.status === "revoked") {
-        await store.forgetDevice(deviceKey, did);
-        return "revoked" as const;
-      }
-      if (check.status === "error") {
-        if (isSubrequestLimitError(check.error)) subrequestLimited++;
-        console.warn(`[cron/check-sessions] transient error for ${deviceKey}/${did}:`, check.error);
-        return "error" as const;
-      }
-      return "valid" as const;
-    })
-  );
+  const allDevices = await store.listDeviceSessions(Math.floor(Date.now() / 1000) - KV_SETTLE_SECONDS);
+  const devices = todaysBatch(allDevices);
 
   let valid = 0;
   let revoked = 0;
+  let revokeHeld = 0;
   let errored = 0;
-  for (const result of results) {
-    if (result.status === "fulfilled") {
-      if (result.value === "valid") valid++;
-      else if (result.value === "revoked") revoked++;
-      else errored++;
-    } else {
+  let subrequestLimited = 0;
+  for (const { deviceKey, did } of devices) {
+    try {
+      const check = await checkOAuthSession(env, store, did, deviceKey);
+      if (check.status === "valid") {
+        valid++;
+      } else if (check.status === "revoked") {
+        if (revoked >= MAX_REVOKED_PER_RUN) {
+          revokeHeld++;
+          continue;
+        }
+        await store.forgetDevice(deviceKey, did);
+        revoked++;
+      } else {
+        errored++;
+        if (isSubrequestLimitError(check.error)) subrequestLimited++;
+        console.warn(`[cron/check-sessions] transient error for ${deviceKey}/${did}:`, check.error);
+      }
+    } catch (err) {
       errored++;
+      if (isSubrequestLimitError(err)) subrequestLimited++;
+      console.warn(`[cron/check-sessions] check failed for ${deviceKey}/${did}:`, err);
     }
   }
 
   console.log(
-    `[cron/check-sessions] checked=${devices.length} valid=${valid} revoked=${revoked} errored=${errored} subrequestLimited=${subrequestLimited}`
+    `[cron/check-sessions] total=${allDevices.length} checked=${devices.length} valid=${valid} revoked=${revoked} revokeHeld=${revokeHeld} errored=${errored} subrequestLimited=${subrequestLimited}`
   );
-  return json({ checked: devices.length, valid, revoked, errored });
+  const status = devices.length > 0 && errored === devices.length ? 503 : 200;
+  return json({ total: allDevices.length, checked: devices.length, valid, revoked, revokeHeld, errored, subrequestLimited }, { status });
 };

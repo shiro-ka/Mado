@@ -9,6 +9,12 @@ import { appOrigin } from "./api.server.js";
 const SESSION_COOKIE = "mado_session";
 const ACCOUNTS_COOKIE = "mado_accounts";
 const SESSION_TTL = 30 * 24 * 60 * 60;
+const SESSION_ID = /^[A-Za-z0-9]{32}$/;
+
+function activeSessionId(cookies: Cookies): string | undefined {
+  const value = cookies.get(SESSION_COOKIE);
+  return value && SESSION_ID.test(value) ? value : undefined;
+}
 
 type EndedSession = NonNullable<AppSession["replaces"]>[number];
 
@@ -16,7 +22,7 @@ export async function getSessionEntry(
   cookies: Cookies,
   store: CloudflareStore
 ): Promise<SessionEntry | undefined> {
-  const sessionId = cookies.get(SESSION_COOKIE);
+  const sessionId = activeSessionId(cookies);
   if (!sessionId) return undefined;
   const entry = await store.getSessionEntry(sessionId);
   if (!entry) return undefined;
@@ -78,7 +84,7 @@ function readAccounts(cookies: Cookies): AccountEntry[] {
     const m = /^([A-Za-z0-9]{32})(?:~(\d+))?$/.exec(part);
     if (m) entries.push(m[2] ? { id: m[1], unreadableSince: Number(m[2]) } : { id: m[1] });
   }
-  const active = cookies.get(SESSION_COOKIE);
+  const active = activeSessionId(cookies);
   if (active && !entries.some((e) => e.id === active)) entries.unshift({ id: active });
   return entries;
 }
@@ -115,7 +121,7 @@ export async function listAccounts(
   store: CloudflareStore,
   current?: AppSession
 ): Promise<AccountSummary[]> {
-  const active = cookies.get(SESSION_COOKIE);
+  const active = activeSessionId(cookies);
   const entries = readAccounts(cookies);
   const sessions = await Promise.all(
     entries.map((e) => (e.id === active && current ? current : store.getSession(e.id)))
@@ -182,7 +188,7 @@ export function finishReplacedSessions(
   ctx: App.Platform["ctx"] | undefined,
 ): AppSession {
   const { replaces, ...session } = entry.session;
-  const sessionId = cookies.get(SESSION_COOKIE);
+  const sessionId = activeSessionId(cookies);
   if (!replaces?.length || !sessionId) return entry.session;
   const remaining = entry.expiresAt === null ? 0 : entry.expiresAt - Math.floor(Date.now() / 1000);
   const work = (async () => {
@@ -206,7 +212,7 @@ export async function renewSession(
   store: CloudflareStore,
   entry: SessionEntry
 ): Promise<AppSession> {
-  const sessionId = cookies.get(SESSION_COOKIE);
+  const sessionId = activeSessionId(cookies);
   if (!sessionId) return entry.session;
   const remaining = entry.expiresAt === null ? 0 : entry.expiresAt - Math.floor(Date.now() / 1000);
   if (remaining > SESSION_TTL - SESSION_RENEW_AFTER) return entry.session;
@@ -235,7 +241,7 @@ export async function destroySession(
   env: App.Platform["env"],
   store: CloudflareStore
 ): Promise<boolean> {
-  const sessionId = cookies.get(SESSION_COOKIE);
+  const sessionId = activeSessionId(cookies);
   const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
   if (sessionId) await store.delSession(sessionId);
   for (const entry of rest) {

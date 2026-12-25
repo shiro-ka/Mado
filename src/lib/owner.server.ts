@@ -3,7 +3,7 @@ import { resolveHandle, findBoxBySlug } from "./atproto/index.js";
 import type { ViewerSession } from "./accounts.js";
 
 export function handleFromParam(raw: string): string {
-  return decodeURIComponent(raw).replace(/^@/, "");
+  return raw.replace(/^@/, "");
 }
 
 export async function requireOwner(

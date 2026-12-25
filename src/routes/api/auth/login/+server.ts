@@ -2,10 +2,17 @@ import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { z } from "zod";
 import { createOAuthClient, OAUTH_SCOPE, LEGACY_OAUTH_SCOPE } from "$lib/oauth.server.js";
-import { safeNext } from "$lib/loginNext.js";
+import { startLogin } from "$lib/loginNonce.server.js";
 import { fail, readJson } from "$lib/api.server.js";
 
 const BSKY_ENTRYWAY = "https://bsky.social";
+const LOGIN_WINDOW_SECONDS = 10 * 60;
+const LOGIN_MAX_PER_WINDOW = 30;
+
+async function clientKey(ip: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`mado-login:${ip}`));
+  return [...new Uint8Array(digest).slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 const loginSchema = z.object({
   handle: z.string().min(1).max(255).optional(),
@@ -13,18 +20,24 @@ const loginSchema = z.object({
   addAccount: z.boolean().optional(),
 });
 
-export const POST: RequestHandler = async ({ request, platform, locals }) => {
+export const POST: RequestHandler = async ({ request, cookies, platform, locals }) => {
   try {
     const env = platform!.env;
     const data = await readJson(request, loginSchema);
     if (!data) return fail(400, "ハンドルを正しく入力してください");
 
+    const ip = request.headers.get("cf-connecting-ip");
+    if (ip && (await locals.store.hitLimit(`login:${await clientKey(ip)}`, LOGIN_WINDOW_SECONDS)) > LOGIN_MAX_PER_WINDOW) {
+      return fail(429, "ログインの試行が多すぎます。しばらく待ってからお試しください");
+    }
+
     const { handle, next, addAccount } = data;
     const client = await createOAuthClient(env, locals.store);
+    const state = startLogin(cookies, env, next);
     const authorize = (scope: string) =>
       client.authorize(handle ?? BSKY_ENTRYWAY, {
         scope,
-        state: safeNext(next),
+        state,
         prompt: addAccount ? "select_account" : undefined,
       });
     const url = await authorize(OAUTH_SCOPE).catch((err) => {

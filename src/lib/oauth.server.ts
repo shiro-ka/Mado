@@ -1,4 +1,4 @@
-import { OAuthClient, AtprotoDohHandleResolver } from "@atproto/oauth-client-node";
+import { OAuthClient, AtprotoDohHandleResolver, OAuthResponseError, TokenRefreshError, TokenRevokedError } from "@atproto/oauth-client-node";
 import type { AuthorizationServerMetadataCache, DpopNonceCache, ProtectedResourceMetadataCache } from "@atproto/oauth-client-node";
 import { JoseKey } from "@atproto/jwk-jose";
 import type { CloudflareStore } from "./store.js";
@@ -315,14 +315,10 @@ export async function checkOAuthSession(
 }
 
 function isRevocationError(err: unknown): boolean {
-  const text = collectErrorText(err).toLowerCase();
-  return (
-    text.includes("invalid_grant") ||
-    text.includes("invalid_token") ||
-    text.includes("invalid_client") ||
-    text.includes("revoked") ||
-    text.includes("deactivated")
-  );
+  if (err instanceof TokenRevokedError) return true;
+  if (!(err instanceof TokenRefreshError)) return false;
+  const cause = err.cause;
+  return cause instanceof OAuthResponseError && cause.status === 400 && cause.error === "invalid_grant";
 }
 
 export function isSubrequestLimitError(err: unknown): boolean {

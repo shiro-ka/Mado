@@ -153,10 +153,12 @@ async function fetchHandleDid(handle: string): Promise<string | null> {
 const pdsCache = new Map<string, { pds: string; exp: number }>();
 const PDS_CACHE_TTL_MS = 60 * 60 * 1000;
 
-function didDocumentUrl(did: string): string {
+const DID_WEB_HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+
+function didDocumentUrl(did: string): string | null {
   if (did.startsWith("did:web:")) {
-    const host = decodeURIComponent(did.slice("did:web:".length).split(":")[0]);
-    return `https://${host}/.well-known/did.json`;
+    const host = did.slice("did:web:".length);
+    return DID_WEB_HOST.test(host) ? `https://${host}/.well-known/did.json` : null;
   }
   return `https://plc.directory/${did}`;
 }
@@ -173,8 +175,10 @@ async function fetchPdsUrl(did: string): Promise<string | null> {
     pdsCache.set(did, { pds: remembered, exp: Date.now() + PDS_CACHE_TTL_MS });
     return remembered;
   }
+  const docUrl = didDocumentUrl(did);
+  if (!docUrl) return null;
   try {
-    const res = await fetch(didDocumentUrl(did));
+    const res = await fetch(docUrl);
     if (!res.ok) return null;
     const doc = (await res.json()) as {
       service?: Array<{ id: string; type: string; serviceEndpoint: string }>;

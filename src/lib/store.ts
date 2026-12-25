@@ -136,7 +136,7 @@ export class CloudflareStore {
 
   async listDeviceSessions(createdBefore: number): Promise<{ deviceKey: string; did: string }[]> {
     const { results } = await this.env.DB.prepare(
-      "SELECT device_key, did FROM device_sessions WHERE created_at < ?"
+      "SELECT device_key, did FROM device_sessions WHERE created_at < ? ORDER BY created_at, device_key"
     )
       .bind(createdBefore)
       .all<{ device_key: string; did: string }>();

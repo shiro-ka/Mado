@@ -1,15 +1,24 @@
+import { page } from "$app/state";
+import { invalidateAll } from "$app/navigation";
+import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
+
 async function call<T = Record<string, unknown>>(url: string, method: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const viewer = (page.data.session as { did?: string } | null | undefined)?.did;
+  if (viewer) headers[VIEWER_HEADER] = viewer;
   let res: Response;
   try {
     res = await fetch(url, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new Error("通信できませんでした");
   }
-  const data = (await res.json().catch(() => ({}))) as T & { message?: string };
+  const data = (await res.json().catch(() => ({}))) as T & { message?: string; code?: string };
+  if (res.status === 409 && data.code === VIEWER_CHANGED) await invalidateAll();
   if (!res.ok) throw new Error(data.message ?? "うまくいきませんでした");
   return data;
 }
