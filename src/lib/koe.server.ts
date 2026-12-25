@@ -170,6 +170,13 @@ export async function answerKoe(
   const rkey = rkeyOfUri(input.koeUri);
   if (input.koeUri !== koeUriOf(owner.did, rkey)) return refuse(403, "この声に返信する権限がありません");
 
+  const dedupeKey = `dedupe:answer:${await sha256Hex(`${input.koeUri}:${input.body}`)}`;
+  const repeats = await store.hitLimit(dedupeKey, RATE_BOX_TTL).catch((err) => {
+    console.error("[koe] counting the answer failed", err);
+    return 1;
+  });
+  if (repeats > 1) return refuse(429, "同じ返信を投稿したばかりです。しばらく待ってからもう一度お試しください。");
+
   const boxPromise = input.crosspost
     ? getKoeRecord(owner.did, rkey)
         .then((koe) => (koe ? getBoxRecord(owner.did, rkeyOfUri(koe.boxUri)) : null))
@@ -179,7 +186,10 @@ export async function answerKoe(
         })
     : null;
   const result = await writeAnswer({ sessionFetch: ownerFetch, ownerDid: owner.did, koeUri: input.koeUri, body: input.body });
-  if (!result) return refuse(500, "返信の投稿に失敗しました");
+  if (!result) {
+    await store.releaseLimits([dedupeKey]).catch((err) => console.error("[koe] releasing the answer limit failed", err));
+    return refuse(500, "返信の投稿に失敗しました");
+  }
   await store.markHandled(owner.did, rkey).catch((err) => console.error("[koe] marking the answered koe as handled failed", err));
 
   if (!boxPromise) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
