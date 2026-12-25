@@ -12,7 +12,6 @@ import type { SessionFetch } from "../oauth.server.js";
 import {
   repoAgent,
   isGone,
-  isRecordNotFound,
   unreachable,
   listAllRecords,
   invalidateRecords,
@@ -161,18 +160,6 @@ export async function getAnswersByOwner(ownerDid: string): Promise<Map<string, A
   });
 }
 
-export async function readAnswerRecord(ownerDid: string, rkey: string): Promise<{ koeUri: string; answer: Answer } | "missing" | null> {
-  const agent = await repoAgent(ownerDid);
-  if (!agent) throw new Error("the PDS of the owner is unknown");
-  try {
-    const res = await agent.com.atproto.repo.getRecord({ repo: ownerDid, collection: NSID.ANSWER, rkey });
-    return toAnswer(res.data.value, res.data.uri, res.data.cid ?? "");
-  } catch (err) {
-    if (isRecordNotFound(err)) return "missing";
-    throw err;
-  }
-}
-
 export async function listAnswers(ownerDid: string, koeUri: string): Promise<Answer[]> {
   return (await getAnswersByOwner(ownerDid)).get(koeUri) ?? [];
 }
@@ -216,7 +203,7 @@ export async function writeAnswer(params: {
   ownerDid: string;
   koeUri: string;
   body: string;
-}): Promise<{ uri: string; cid: string; rkey: string; createdAt: string } | null> {
+}): Promise<{ uri: string; cid: string } | null> {
   const { sessionFetch, ownerDid, koeUri, body } = params;
   try {
     const record: BlueMadoAnswer = {
@@ -225,8 +212,7 @@ export async function writeAnswer(params: {
       body,
       createdAt: new Date().toISOString(),
     };
-    const res = await createAndInvalidate(sessionFetch, ownerDid, NSID.ANSWER, record);
-    return { ...res, rkey: rkeyOfUri(res.uri), createdAt: record.createdAt };
+    return await createAndInvalidate(sessionFetch, ownerDid, NSID.ANSWER, record);
   } catch {
     return null;
   }

@@ -1,8 +1,17 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import { getProfiles } from "$lib/atproto/index.js";
+import { getAnswersByOwner, getProfiles, listBoxes } from "$lib/atproto/index.js";
 import type { SentItem } from "$lib/types.js";
-import { koePath } from "$lib/urls.js";
+import { koePath, koeUri } from "$lib/urls.js";
+
+const OWNER_WAIT_MS = 4000;
+
+function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timed out after ${ms}ms`)), ms);
+    promise.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
 
 export const load: PageServerLoad = async ({ locals }) => {
   const session = await locals.getSession();
@@ -12,23 +21,43 @@ export const load: PageServerLoad = async ({ locals }) => {
 
   return {
     sent: (async () => {
-      const refs = await store.listSent(session.did);
-      const profiles = await getProfiles([...new Set(refs.map((r) => r.ownerDid))]);
+      const refs = await store.listSent(session.did, 200);
+
+      const owners = [...new Set(refs.map((r) => r.ownerDid))];
+      const [perOwner, profiles] = await Promise.all([
+        Promise.all(
+          owners.map(async (did) => {
+            try {
+              const [boxes, answers] = await within(Promise.all([listBoxes(did), getAnswersByOwner(did)]), OWNER_WAIT_MS);
+              return [did, { boxes: new Map(boxes.map((b) => [b.rkey, b])), answers }] as const;
+            } catch (err) {
+              console.warn("[/sent] reading an owner's records failed", err);
+              return [did, undefined] as const;
+            }
+          }),
+        ),
+        getProfiles(owners),
+      ]);
+      const byOwner = new Map(perOwner);
 
       return refs.map((r): SentItem => {
+        const owner = byOwner.get(r.ownerDid);
         const profile = profiles.get(r.ownerDid);
+        const box = r.boxRkey ? owner?.boxes.get(r.boxRkey) : undefined;
+        const answers = owner?.answers.get(koeUri(r.ownerDid, r.koeRkey)) ?? [];
+        const latest = answers.at(-1)?.createdAt;
         return {
           ownerDid: r.ownerDid,
           koeRkey: r.koeRkey,
           body: r.body,
           sentAt: r.sentAt,
-          href: r.boxSlug && profile?.handle ? koePath(profile.handle, r.boxSlug, r.koeRkey) : undefined,
-          boxTitle: r.boxTitle ?? undefined,
+          href: box && profile?.handle ? koePath(profile.handle, box.slug, r.koeRkey) : undefined,
+          boxTitle: box?.title,
           ownerHandle: profile?.handle,
           ownerDisplayName: profile?.displayName,
           ownerAvatar: profile?.avatar,
-          answerCount: r.answerCount,
-          hasNewAnswer: !!r.lastAnswerAt && (r.readAt === null || Date.parse(r.lastAnswerAt) > Date.parse(r.readAt)),
+          answers: answers.map((a) => a.body),
+          hasNewAnswer: !!latest && (r.readAt === null || Date.parse(latest) > Date.parse(r.readAt)),
         };
       });
     })(),

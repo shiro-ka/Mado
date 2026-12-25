@@ -29,7 +29,7 @@ export function placeholderSent(n: number): SentItem[] {
     boxTitle: "読み込み中の窓",
     ownerHandle: "loading.bsky.social",
     ownerDisplayName: "読み込み中",
-    answerCount: 0,
+    answers: [],
     hasNewAnswer: false,
   }));
 }

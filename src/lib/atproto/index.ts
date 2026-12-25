@@ -9,7 +9,6 @@ export {
   listQuestions,
   getAnswersByOwner,
   listAnswers,
-  readAnswerRecord,
   writeQuestion,
   writeAnswer,
   createBoxRecord,

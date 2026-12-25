@@ -1,24 +1,20 @@
 <script lang="ts">
   import { User, ChevronRight } from "lucide-svelte";
   import { formatDate } from "$lib/date.js";
-  import { SHOWN_ANSWERS } from "$lib/sentAnswers.js";
   import { truncate } from "$lib/text.js";
   import type { SentItem } from "$lib/types.js";
 
   interface Props {
     item: SentItem;
-    answers?: string[];
-    answersFailed?: boolean;
     selfAvatar?: string;
     showNewTag?: boolean;
     loading?: boolean;
   }
 
-  let { item, answers, answersFailed = false, selfAvatar, showNewTag = false, loading = false }: Props = $props();
+  let { item, selfAvatar, showNewTag = false, loading = false }: Props = $props();
 
-  const shownCount = $derived(Math.min(item.answerCount, SHOWN_ANSWERS));
-  const hiddenAnswers = $derived(item.answerCount - shownCount);
-  const answerRows = $derived(answers ?? Array.from({ length: answersFailed ? 0 : shownCount }, () => undefined));
+  const shownAnswers = $derived(item.answers.slice(-2));
+  const hiddenAnswers = $derived(item.answers.length - shownAnswers.length);
   const name = $derived(item.ownerDisplayName || item.ownerHandle);
 </script>
 
@@ -41,19 +37,12 @@
     {#if hiddenAnswers > 0}
       <span data-suisou-text="fs-12" data-suisou="mt-2 note">ほか {hiddenAnswers} 件の返信</span>
     {/if}
-    {#if answersFailed}
-      <span data-suisou-text="fs-12" data-suisou="mt-2 note">返信を読み込めませんでした</span>
-    {/if}
-    {#each answerRows as a}
+    {#each shownAnswers as a}
       <div data-suisou-item="media" data-suisou="mt-2">
         <span data-suisou-item="media-figure">{@render circle(item.ownerAvatar, "")}</span>
         <div data-suisou-item="media-content">
           <span data-suisou-text="fs-14 fw-500 clamp-1">{name ?? "窓のオーナー"}</span>
-          {#if a === undefined}
-            <span data-suisou-text="clamp-1" data-suisou="note" aria-busy="true">読み込み中</span>
-          {:else}
-            <span data-suisou-text="clamp-2 pre-line">{a}</span>
-          {/if}
+          <span data-suisou-text="clamp-2 pre-line">{a}</span>
         </div>
       </div>
     {/each}
