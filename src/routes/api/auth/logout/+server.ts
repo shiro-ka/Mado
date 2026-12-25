@@ -1,9 +1,12 @@
-import type { RequestHandler } from "./$types";
+import type { RequestEvent, RequestHandler } from "./$types";
 import { destroySession } from "$lib/auth.server.js";
 import { endDeviceSession } from "$lib/oauth.server.js";
 import { appOrigin } from "$lib/api.server.js";
+import { finishAfterDisconnect } from "$lib/requestScope.server.js";
 
-export const POST: RequestHandler = async ({ request, cookies, platform, locals }) => {
+export const POST: RequestHandler = (event) => finishAfterDisconnect(logout(event));
+
+async function logout({ request, cookies, platform, locals }: RequestEvent): Promise<Response> {
   const env = platform!.env;
   const appUrl = appOrigin(env);
   const store = locals.store;
@@ -29,4 +32,4 @@ export const POST: RequestHandler = async ({ request, cookies, platform, locals 
   }
 
   return new Response(null, { status: 303, headers: { Location: switched ? `${appUrl}/receive` : `${appUrl}/` } });
-};
+}

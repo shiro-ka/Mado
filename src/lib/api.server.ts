@@ -1,5 +1,6 @@
 import { isHttpError, json, type RequestEvent } from "@sveltejs/kit";
 import type { z } from "zod";
+import { finishAfterDisconnect } from "./requestScope.server.js";
 import type { AppSession, CloudflareStore } from "./store.server.js";
 import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
 
@@ -37,7 +38,7 @@ export async function withSession<E extends RequestEvent>(
     );
   }
   try {
-    return await handler({ event, env: event.platform!.env, store: event.locals.store, session });
+    return await finishAfterDisconnect(handler({ event, env: event.platform!.env, store: event.locals.store, session }));
   } catch (err) {
     if (isHttpError(err)) return jsonError(err.status, err.body.message);
     console.error(`[${event.request.method} ${event.url.pathname}]`, err);
