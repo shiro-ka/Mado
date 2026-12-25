@@ -4,7 +4,7 @@
   import Button from "$lib/components/ui/Button.svelte";
   import Textarea from "$lib/components/ui/Textarea.svelte";
   import { POST_MAX_GRAPHEMES, POST_MAX_BYTES, fitsLimit } from "$lib/text.js";
-  import { errorText } from "$lib/api.js";
+  import { messageOf } from "$lib/api.js";
 
   interface Props {
     label: string;
@@ -34,7 +34,7 @@
 
   let body = $state("");
   let formState = $state<"idle" | "submitting" | "success" | "error">("idle");
-  let errorMsg = $state("");
+  let errorText = $state("");
 
   const fits = $derived(fitsLimit(body, POST_MAX_GRAPHEMES, POST_MAX_BYTES));
   const isValid = $derived(body.trim().length > 0 && fits);
@@ -43,19 +43,19 @@
     e.preventDefault();
     if (!isValid || formState === "submitting") return;
     formState = "submitting";
-    errorMsg = "";
+    errorText = "";
     try {
       await submit(body.trim());
       formState = "success";
     } catch (err) {
       formState = "error";
-      errorMsg = errorText(err);
+      errorText = messageOf(err);
     }
   }
 
   function reset() {
     body = "";
-    errorMsg = "";
+    errorText = "";
     formState = "idle";
     onReset?.();
   }
@@ -86,7 +86,7 @@
     {#if formState === "error"}
       <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
         <AlertCircle data-suisou-text="fs-16" />
-        {errorMsg}
+        {errorText}
       </p>
     {/if}
 

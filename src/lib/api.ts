@@ -29,7 +29,7 @@ async function call<T = Record<string, unknown>>(url: string, method: string, bo
   return data;
 }
 
-export function errorText(err: unknown): string {
+export function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 

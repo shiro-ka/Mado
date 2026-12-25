@@ -22,11 +22,11 @@
     if (latest) markSentRead(data.ownerDid, data.question.rkey, latest).catch(() => {});
   });
 
-  let toggling = $state(false);
+  let busy = $state(false);
   let toggleFailed = $state<string | null>(null);
   async function toggleHandled() {
     if (!data.isOwner) return;
-    toggling = true;
+    busy = true;
     toggleFailed = null;
     const wasHandled = data.handled;
     try {
@@ -35,7 +35,7 @@
     } catch (err) {
       toggleFailed = failureText(err, wasHandled ? "新しい声に戻せませんでした" : "聞いた声にできませんでした");
     } finally {
-      toggling = false;
+      busy = false;
     }
   }
 </script>
@@ -167,7 +167,7 @@
     </div>
 
     <div data-suisou-layout="row end wrap">
-      <Button variant="ghost" loading={toggling} onclick={toggleHandled}>
+      <Button variant="ghost" loading={busy} onclick={toggleHandled}>
         {#snippet leftIcon()}{#if data.handled}<ArchiveRestore />{:else}<Archive />{/if}{/snippet}
         {data.handled ? "新しい声に戻す" : "聞いた声にする"}
       </Button>

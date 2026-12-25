@@ -1,6 +1,6 @@
 <script lang="ts">
   import { profilePath } from "$lib/urls.js";
-  import { createBox, errorText } from "$lib/api.js";
+  import { createBox, messageOf } from "$lib/api.js";
   import { goto } from "$app/navigation";
   import { Plus, AlertCircle } from "lucide-svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -10,23 +10,23 @@
   let { data }: { data: PageData } = $props();
 
   let fields = $state({ title: "", description: "", slug: "" });
-  let submitting = $state(false);
-  let errorMsg = $state("");
+  let busy = $state(false);
+  let errorText = $state("");
 
   const ready = $derived(boxFieldsReady(fields));
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
-    if (!ready || submitting) return;
-    submitting = true;
-    errorMsg = "";
+    if (!ready || busy) return;
+    busy = true;
+    errorText = "";
     try {
       await createBox(boxFieldsValue(fields));
       await goto(profilePath(data.cleanHandle), { invalidateAll: true });
     } catch (err) {
-      errorMsg = errorText(err);
+      errorText = messageOf(err);
     } finally {
-      submitting = false;
+      busy = false;
     }
   }
 </script>
@@ -46,21 +46,21 @@
         bind:slug={fields.slug}
         cleanHandle={data.cleanHandle}
         slugFallback="(空欄なら自動で決まります)"
-        disabled={submitting}
+        disabled={busy}
       />
 
-      {#if errorMsg}
+      {#if errorText}
         <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
           <AlertCircle data-suisou-text="fs-16" />
-          {errorMsg}
+          {errorText}
         </p>
       {/if}
 
       <div data-suisou-layout="row end">
-        <Button variant="outline" href={profilePath(data.cleanHandle)} disabled={submitting}>キャンセル</Button>
+        <Button variant="outline" href={profilePath(data.cleanHandle)} disabled={busy}>キャンセル</Button>
         <Button
           type="submit"
-          loading={submitting}
+          loading={busy}
           disabled={!ready}
         >
           {#snippet leftIcon()}<Plus />{/snippet}

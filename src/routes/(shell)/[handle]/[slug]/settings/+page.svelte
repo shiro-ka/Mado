@@ -6,7 +6,7 @@
   import Button from "$lib/components/ui/Button.svelte";
   import Toggle from "$lib/components/ui/Toggle.svelte";
   import BoxFields, { boxFieldsReady, boxFieldsValue } from "$lib/components/mado/BoxFields.svelte";
-  import { updateBox, deleteBox, setMainBox, errorText } from "$lib/api.js";
+  import { updateBox, deleteBox, setMainBox, messageOf } from "$lib/api.js";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -17,7 +17,7 @@
   let formState = $state<FormState>("idle");
   let saved = $state(false);
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
-  let errorMsg = $state("");
+  let errorText = $state("");
 
   let seededRkey = $state(untrack(() => data.box.rkey));
   $effect(() => {
@@ -26,7 +26,7 @@
       fields = fieldsOf(data.box);
       isOpen = data.box.isOpen;
       formState = "idle";
-      errorMsg = "";
+      errorText = "";
     }
   });
 
@@ -38,7 +38,7 @@
     e.preventDefault();
     if (!ready || formState === "submitting") return;
     formState = "submitting";
-    errorMsg = "";
+    errorText = "";
     const value = boxFieldsValue(fields);
     const slugChanged = !!value.slug && value.slug !== data.box.slug;
     try {
@@ -51,24 +51,24 @@
       else await invalidateAll();
     } catch (err) {
       formState = "error";
-      errorMsg = errorText(err);
+      errorText = messageOf(err);
     }
   }
 
-  let deleteError = $state("");
+  let deleteErrorText = $state("");
   async function handleDelete() {
     formState = "deleting";
-    deleteError = "";
+    deleteErrorText = "";
     try {
       await deleteBox(data.box.rkey);
       await goto(profilePath(data.cleanHandle), { invalidateAll: true });
     } catch (err) {
       formState = "idle";
-      deleteError = errorText(err);
+      deleteErrorText = messageOf(err);
     }
   }
 
-  const isBusy = $derived(formState === "submitting" || formState === "deleting");
+  const busy = $derived(formState === "submitting" || formState === "deleting");
   const ready = $derived(boxFieldsReady(fields));
 
   const publicUrl = $derived(data.origin + boxPath(data.cleanHandle, data.box.slug));
@@ -83,19 +83,19 @@
     }
   }
 
-  let settingMain = $state(false);
-  let mainError = $state("");
+  let mainBusy = $state(false);
+  let mainErrorText = $state("");
   async function toggleMain() {
-    if (settingMain) return;
-    settingMain = true;
-    mainError = "";
+    if (mainBusy) return;
+    mainBusy = true;
+    mainErrorText = "";
     try {
       await setMainBox(data.box.rkey, !data.isMain);
       await invalidateAll();
     } catch (err) {
-      mainError = errorText(err);
+      mainErrorText = messageOf(err);
     } finally {
-      settingMain = false;
+      mainBusy = false;
     }
   }
 </script>
@@ -122,7 +122,7 @@
         cleanHandle={data.cleanHandle}
         slugFallback={data.box.slug}
         slugHelper="変更すると以前のURLは開けなくなります。"
-        disabled={isBusy}
+        disabled={busy}
       />
 
       <label data-suisou-layout="row between">
@@ -130,13 +130,13 @@
           <span data-suisou-text="fs-14 fw-500">声の受付</span>
           <span data-suisou-text="fs-12" data-suisou="note">オフにすると新しい声を受け付けません</span>
         </span>
-        <Toggle bind:checked={isOpen} disabled={isBusy} />
+        <Toggle bind:checked={isOpen} disabled={busy} />
       </label>
 
-      {#if errorMsg}
+      {#if errorText}
         <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
           <AlertCircle data-suisou-text="fs-16" />
-          {errorMsg}
+          {errorText}
         </p>
       {/if}
 
@@ -188,15 +188,15 @@
       </p>
     </div>
     <div data-suisou-item="media-tail">
-      <Button variant="outline" loading={settingMain} onclick={toggleMain}>
+      <Button variant="outline" loading={mainBusy} onclick={toggleMain}>
         {data.isMain ? "メインを解除" : "メインにする"}
       </Button>
     </div>
   </div>
-  {#if mainError}
+  {#if mainErrorText}
     <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
       <AlertCircle data-suisou-text="fs-16" />
-      {mainError}
+      {mainErrorText}
     </p>
   {/if}
 
@@ -218,10 +218,10 @@
   <p data-suisou-text="fs-14">
     窓を削除すると、届いた声とあなたの返信も消えます。<br />この操作は元に戻せませんが、削除しますか？
   </p>
-  {#if deleteError}
+  {#if deleteErrorText}
     <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
       <AlertCircle data-suisou-text="fs-16" />
-      {deleteError}
+      {deleteErrorText}
     </p>
   {/if}
   <div data-suisou-layout="row end">

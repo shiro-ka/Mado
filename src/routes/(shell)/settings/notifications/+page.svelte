@@ -14,9 +14,9 @@
   let enabled = $state(untrack(() => data.dmEnabled));
 
   let followBusy = $state(false);
-  let followError = $state<string | null>(null);
-  let saving = $state(false);
-  let toggleError = $state(false);
+  let followErrorText = $state<string | null>(null);
+  let toggleBusy = $state(false);
+  let toggleFailed = $state(false);
 
   const profileUrl = $derived(
     data.official ? bskyProfileUrl(data.official.handle) : "#"
@@ -25,27 +25,27 @@
   async function follow() {
     if (followBusy) return;
     followBusy = true;
-    followError = null;
+    followErrorText = null;
     try {
       await followOfficial();
       followed = true;
     } catch (err) {
-      followError = failureText(err, "フォローに失敗しました。時間をおいてもう一度お試しください。");
+      followErrorText = failureText(err, "フォローに失敗しました。時間をおいてもう一度お試しください。");
     } finally {
       followBusy = false;
     }
   }
 
   async function persistToggle(next: boolean) {
-    saving = true;
-    toggleError = false;
+    toggleBusy = true;
+    toggleFailed = false;
     try {
       await saveNotificationPrefs(next);
     } catch {
       enabled = !next;
-      toggleError = true;
+      toggleFailed = true;
     } finally {
-      saving = false;
+      toggleBusy = false;
     }
   }
 </script>
@@ -83,13 +83,13 @@
         <span data-suisou-item="media-tail">
           <Toggle
             bind:checked={enabled}
-            disabled={(followed !== true && !enabled) || saving}
+            disabled={(followed !== true && !enabled) || toggleBusy}
             onCheckedChange={persistToggle}
           />
         </span>
       </label>
 
-      {#if toggleError}
+      {#if toggleFailed}
         <p data-suisou-layout="row" data-suisou-text="fs-12" data-suisou="error p-3" role="alert">
           <AlertCircle data-suisou-text="fs-16" />
           設定の保存に失敗しました。時間をおいてもう一度お試しください。
@@ -125,10 +125,10 @@
               <BlueskyIcon data-suisou-text="fs-16" />
             </a>
           </div>
-          {#if followError}
+          {#if followErrorText}
             <p data-suisou-layout="row" data-suisou-text="fs-12" data-suisou="error" role="alert">
               <AlertCircle data-suisou-text="fs-16" />
-              {followError}
+              {followErrorText}
             </p>
           {/if}
         </div>

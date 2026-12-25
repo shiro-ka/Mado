@@ -27,12 +27,12 @@
   );
 
   let handle = $state("");
-  let loading = $state<"bsky" | "handle" | null>(null);
-  let error = $state("");
+  let busy = $state<"bsky" | "handle" | null>(null);
+  let errorText = $state("");
 
   async function login(kind: "bsky" | "handle") {
-    loading = kind;
-    error = "";
+    busy = kind;
+    errorText = "";
     try {
       const data = await startLogin({
         next,
@@ -42,11 +42,11 @@
       if (!data.redirectUrl) throw new Error("ログインできませんでした");
       window.location.href = data.redirectUrl;
     } catch (err) {
-      loading = null;
+      busy = null;
       if (kind === "bsky") {
         window.location.href = "/?login_error=1";
       } else {
-        error = err instanceof Error ? err.message : "ログインできませんでした";
+        errorText = err instanceof Error ? err.message : "ログインできませんでした";
       }
     }
   }
@@ -59,18 +59,18 @@
 
 <svelte:window
   onpageshow={(e) => {
-    if (e.persisted) loading = null;
+    if (e.persisted) busy = null;
   }}
 />
 
 {#if provider === "bsky"}
   {#if block}
-    <button type="button" data-suisou-button="block" disabled={loading !== null} onclick={() => login("bsky")}>
+    <button type="button" data-suisou-button="block" disabled={busy !== null} onclick={() => login("bsky")}>
       {@render leftIcon?.()}
       {label ?? "Blueskyでログイン"}
     </button>
   {:else}
-    <Button loading={loading === "bsky"} disabled={loading !== null} onclick={() => login("bsky")} {...rest}>{label ?? "Blueskyでログイン"}</Button>
+    <Button loading={busy === "bsky"} disabled={busy !== null} onclick={() => login("bsky")} {...rest}>{label ?? "Blueskyでログイン"}</Button>
   {/if}
 {:else}
   {#if block}
@@ -84,7 +84,7 @@
 
   <dialog
     id={dialogId}
-    closedby={loading === "handle" ? "none" : "any"}
+    closedby={busy === "handle" ? "none" : "any"}
     data-suisou-tray
     data-suisou="p-4" class="dialog"
   >
@@ -94,22 +94,22 @@
         label="ハンドル"
         placeholder="yourname.example.com"
         bind:value={handle}
-        disabled={loading !== null}
+        disabled={busy !== null}
         autocomplete="username"
         inputmode="email"
         prefix="@"
       />
-      {#if error}
+      {#if errorText}
         <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
           <AlertCircle data-suisou-text="fs-16" />
-          {error}
+          {errorText}
         </p>
       {/if}
       <div data-suisou-layout="row end">
-        <Button type="button" variant="outline" commandfor={dialogId} command="close" disabled={loading === "handle"}>
+        <Button type="button" variant="outline" commandfor={dialogId} command="close" disabled={busy === "handle"}>
           キャンセル
         </Button>
-        <Button type="submit" variant="default" loading={loading === "handle"} disabled={!handle.trim() || loading !== null}>
+        <Button type="submit" variant="default" loading={busy === "handle"} disabled={!handle.trim() || busy !== null}>
           ログインする
         </Button>
       </div>

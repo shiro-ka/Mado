@@ -31,13 +31,13 @@
   const hiddenAnswers = $derived(answers.length - shownAnswers.length);
   let confirm = $state<"block" | "delete" | null>(null);
   let busy = $state<"done" | "open" | "block" | "delete" | null>(null);
-  let failed = $state<string | null>(null);
+  let errorText = $state<string | null>(null);
 
   const name = $derived(question.senderDisplayName || question.senderHandle);
 
   async function run(kind: "done" | "open" | "block" | "delete") {
     busy = kind;
-    failed = null;
+    errorText = null;
     try {
       if (kind === "done") await markHandled(question.rkey);
       else if (kind === "open") await markUnhandled(question.rkey);
@@ -48,7 +48,7 @@
       else if (kind === "block") onBlocked?.(question.senderDid!);
       else onDeleted?.();
     } catch (err) {
-      failed = failureText(err, { done: "聞いた声にできませんでした", open: "新しい声に戻せませんでした", block: "ブロックできませんでした", delete: "削除できませんでした" }[kind]);
+      errorText = failureText(err, { done: "聞いた声にできませんでした", open: "新しい声に戻せませんでした", block: "ブロックできませんでした", delete: "削除できませんでした" }[kind]);
     } finally {
       busy = null;
     }
@@ -158,8 +158,8 @@
     </Button>
   </div>
 
-  {#if failed}
-    <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{failed}</p>
+  {#if errorText}
+    <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{errorText}</p>
   {/if}
 
   {#if replying}

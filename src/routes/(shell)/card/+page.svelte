@@ -18,9 +18,9 @@
       icon: data.colors.icon ?? DEFAULT_STYLE.icon,
     }))
   );
-  let saving = $state(false);
+  let busy = $state(false);
   let saved = $state(false);
-  let saveError = $state(false);
+  let saveFailed = $state(false);
 
   const SAMPLE_TITLE = "窓のタイトルが表示されます";
   const SAMPLE_VOICE = "ここに届いた声が入ります";
@@ -43,16 +43,16 @@
   }
 
   async function save() {
-    saving = true;
+    busy = true;
     saved = false;
-    saveError = false;
+    saveFailed = false;
     try {
       await saveCardStyle(colors);
       saved = true;
     } catch {
-      saveError = true;
+      saveFailed = true;
     } finally {
-      saving = false;
+      busy = false;
     }
   }
 </script>
@@ -94,7 +94,7 @@
     </div>
   {/each}
 
-  {#if saveError}
+  {#if saveFailed}
     <p data-suisou-item="notice" data-suisou-layout="row" data-suisou="error" role="alert">
       <AlertCircle data-suisou-text="fs-16" />
       保存に失敗しました。時間をおいてもう一度お試しください。
@@ -105,7 +105,7 @@
     {#if saved}
       <span data-suisou-text="fs-14" role="status" data-suisou="success">保存しました</span>
     {/if}
-    <Button loading={saving} onclick={save}>
+    <Button loading={busy} onclick={save}>
       {#snippet leftIcon()}<Save />{/snippet}
       保存する
     </Button>
