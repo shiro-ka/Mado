@@ -1,6 +1,5 @@
 <script lang="ts">
   import BackLink from "$lib/components/ui/BackLink.svelte";
-  import ErrorNotice from "$lib/components/ui/ErrorNotice.svelte";
   import OgMeta from "$lib/components/mado/OgMeta.svelte";
   import { failureText, markHandled, markSentRead, markUnhandled } from "$lib/api.js";
   import { boxPath, koePath, ogImagePath, bskyProfileUrl } from "$lib/urls.js";
@@ -178,7 +177,7 @@
       <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{toggleFailed}</p>
     {/if}
     {#if deleteErrorText}
-      <ErrorNotice>{deleteErrorText}</ErrorNotice>
+      <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{deleteErrorText}</p>
     {/if}
   {/if}
 </div>

@@ -174,7 +174,7 @@
     </div>
   </div>
   {#if copyFailed}
-    <ErrorNotice>コピーできませんでした</ErrorNotice>
+    <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">コピーできませんでした</p>
   {/if}
 
   <div data-suisou-tray data-suisou-item="media" data-suisou-layout="center">
