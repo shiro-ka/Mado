@@ -51,5 +51,6 @@ export const DELETE: RequestHandler = (event) =>
 
     const deleted = await deleteBoxWithContents({ sessionFetch, did: session.did, boxRkey: event.params.rkey });
     if (!deleted) return jsonError(500, "削除に失敗しました");
+    await store.deleteDeliveries(session.did, deleted, event.params.rkey);
     return json({});
   });

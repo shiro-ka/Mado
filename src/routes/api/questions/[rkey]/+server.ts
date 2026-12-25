@@ -15,5 +15,6 @@ export const DELETE: RequestHandler = (event) =>
 
     const ok = await deleteKoeWithAnswers({ sessionFetch, did: session.did, koeRkey: rkey.data });
     if (!ok) return jsonError(500, "削除に失敗しました");
+    await store.deleteDeliveries(session.did, [rkey.data]);
     return json({});
   });

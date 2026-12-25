@@ -250,6 +250,16 @@ export class CloudflareStore {
       .run();
   }
 
+  async deleteDeliveries(ownerDid: string, koeRkeys: string[], boxRkey?: string): Promise<void> {
+    const db = this.env.DB;
+    const chunks = Array.from({ length: Math.ceil(koeRkeys.length / 90) }, (_, i) => koeRkeys.slice(i * 90, i * 90 + 90));
+    const stmts = chunks.map((chunk) =>
+      db.prepare(`DELETE FROM deliveries WHERE owner_did = ? AND koe_rkey IN (${chunk.map(() => "?").join(",")})`).bind(ownerDid, ...chunk)
+    );
+    if (boxRkey) stmts.push(db.prepare("DELETE FROM deliveries WHERE owner_did = ? AND box_rkey = ?").bind(ownerDid, boxRkey));
+    if (stmts.length) await db.batch(stmts);
+  }
+
   async getDelivery(ownerDid: string, koeRkey: string): Promise<{ senderDid: string | null; handled: boolean }> {
     const row = await this.env.DB.prepare(
       "SELECT sender_did, owner_handled_at IS NOT NULL AS handled FROM deliveries WHERE owner_did = ? AND koe_rkey = ?"
