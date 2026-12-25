@@ -1,5 +1,6 @@
 import { page } from "$app/state";
 import { invalidateAll } from "$app/navigation";
+import type { KoeAnswers } from "./types.js";
 import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
 
 class ServerMessage extends Error {}
@@ -58,11 +59,7 @@ export function markSentRead(ownerDid: string, koeRkey: string, seenUntil: strin
 }
 
 export function readSentAnswers(koes: { ownerDid: string; koeRkey: string }[]) {
-  return call<{ koes: { ownerDid: string; koeRkey: string; answers: { rkey: string; body: string; createdAt: string }[]; failed: boolean }[] }>(
-    "/api/sent/answers",
-    "POST",
-    { koes },
-  );
+  return call<{ koes: KoeAnswers[] }>("/api/sent/answers", "POST", { koes });
 }
 
 export function sendKoe(boxOwnerDid: string, boxRkey: string, body: string) {

@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CloudflareStore } from "$lib/store.server.js";
 import { withRequestScope } from "$lib/requestScope.server.js";
-import type { SentItem } from "$lib/types.js";
+import type { KoeAnswers, SentItem } from "$lib/types.js";
+import { tidSeconds } from "$lib/urls.js";
 import { d1, kv } from "./fakes.js";
+import { load as openKoe } from "../src/routes/(shell)/[handle]/[slug]/[rkey]/+page.server.js";
 import { load } from "../src/routes/(shell)/sent/+page.server.js";
 import { POST } from "../src/routes/api/sent/answers/+server.js";
 
@@ -15,6 +17,20 @@ const AT_SEC = Date.parse(AT) / 1000;
 const records = new Map<string, unknown>();
 const broken = new Set<string>();
 let calls: string[] = [];
+const cached = new Map<string, string>();
+const cache = {
+  match: async (key: string) => {
+    calls.push("cache match");
+    const value = cached.get(key);
+    return value === undefined ? undefined : new Response(value);
+  },
+  put: async (key: string, res: Response) => {
+    calls.push("cache put");
+    cached.set(key, await res.text());
+  },
+  delete: async (key: string) => cached.delete(key),
+};
+const outside = () => calls.filter((c) => !c.startsWith("cache"));
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -36,6 +52,11 @@ async function network(input: RequestInfo | URL) {
   }
   if (url.pathname.endsWith("getProfiles")) {
     return json({ profiles: url.searchParams.getAll("actors").map((did) => ({ did, handle: `${did.slice(-6)}.test` })) });
+  }
+  if (url.pathname.endsWith("listRecords")) return json({ records: [] });
+  if (url.pathname.endsWith("getProfile")) {
+    const did = url.searchParams.get("actor") ?? "";
+    return json({ did, handle: "owner.test" });
   }
   return json({ error: "NotFound" }, 404);
 }
@@ -61,10 +82,14 @@ async function setup(owners: number, answersEach: number) {
     }
   }
   const locals = (did: string) => ({ store, getSession: async () => ({ did, handle: "viewer.test", deviceKey: "d" }) });
-  const list = async (did = SENDER) => {
-    const data = (await withRequestScope(undefined, () => load({ locals: locals(did) } as never))) as { sent: Promise<SentItem[]> };
-    return data.sent;
+  const open = async (tab = "new", did = SENDER) => {
+    const url = new URL(`https://mado.test/sent?tab=${tab}`);
+    return (await withRequestScope(undefined, () => load({ locals: locals(did), url, untrack: (f: () => unknown) => f() } as never))) as {
+      sent: Promise<SentItem[]>;
+      firstAnswers: Promise<KoeAnswers[]>;
+    };
   };
+  const list = async () => (await open()).sent;
   const read = async (koes: { ownerDid: string; koeRkey: string }[], did = SENDER) => {
     const request = new Request("https://mado.test/api/sent/answers", {
       method: "POST",
@@ -74,40 +99,64 @@ async function setup(owners: number, answersEach: number) {
     const event = { request, locals: locals(did), platform: { env }, url: new URL(request.url) };
     const res = await withRequestScope(undefined, () => Promise.resolve(POST(event as never)));
     expect(res.status).toBe(200);
-    return ((await res.json()) as { koes: { answers: { body: string }[]; failed: boolean }[] }).koes;
+    return ((await res.json()) as { koes: { answers: string[]; failed: boolean }[] }).koes;
   };
-  return { store, list, read };
+  return { store, open, list, read, locals };
 }
 
 describe("送信トレイ", () => {
-  beforeAll(() => vi.stubGlobal("fetch", network));
+  beforeAll(() => {
+    vi.stubGlobal("fetch", network);
+    vi.stubGlobal("caches", { default: cache });
+  });
   afterAll(() => vi.unstubAllGlobals());
   beforeEach(() => {
     round++;
     records.clear();
     broken.clear();
+    cached.clear();
     calls = [];
   });
 
-  it("相手が20人いても、一覧は PDS を読まない", async () => {
-    const { list } = await setup(20, 2);
-    const items = await list();
+  it("相手が20人いても、一覧と最初の本文を50回までの問い合わせで読む", async () => {
+    const { open } = await setup(20, 1);
+    const { sent, firstAnswers } = await open();
+    const [items, first] = await Promise.all([sent, firstAnswers]);
     expect(items).toHaveLength(20);
-    expect(items.every((i) => i.answerCount === 2 && i.hasNewAnswer && i.boxTitle === "窓")).toBe(true);
-    expect(calls).toEqual(["app.bsky.actor.getProfiles"]);
+    expect(items.every((i) => i.answerCount === 1 && i.hasNewAnswer && i.boxTitle === "窓")).toBe(true);
+    expect(first.map((k) => k.answers)).toEqual(Array(6).fill(["返信0"]));
+    expect(items.filter((i) => i.answersIncluded).map((i) => i.ownerDid).sort()).toEqual(first.map((k) => k.ownerDid).sort());
+    expect(calls).toHaveLength(37);
   });
 
-  it("返信8件の本文は、相手が全員ちがっても16回で読める", async () => {
+  it("2回目は、本文を PDS に読みに行かない", async () => {
+    const { open } = await setup(6, 1);
+    await (await open()).firstAnswers;
+    calls = [];
+    const first = await (await open()).firstAnswers;
+    expect(first.map((k) => k.answers)).toEqual(Array(6).fill(["返信0"]));
+    expect(outside()).toEqual(["app.bsky.actor.getProfiles"]);
+  });
+
+  it("すべてのタブでは、返信が新しくない声の本文も先に読む", async () => {
+    const { store, open } = await setup(1, 1);
+    await store.markSentRead(SENDER, ownerDid(0), "k1", AT_SEC + 10);
+    expect(await (await open("new")).firstAnswers).toEqual([]);
+    expect((await (await open("all")).firstAnswers).map((k) => k.answers)).toEqual([["返信0"]]);
+  });
+
+  it("返信8件の本文は、相手が全員ちがっても50回までで読める", async () => {
     const { read } = await setup(8, 1);
     const koes = await read(Array.from({ length: 8 }, (_, i) => ({ ownerDid: ownerDid(i), koeRkey: "k1" })));
-    expect(koes.map((k) => k.answers.map((a) => a.body))).toEqual(Array(8).fill(["返信0"]));
-    expect(calls).toHaveLength(16);
+    expect(koes.map((k) => k.answers)).toEqual(Array(8).fill(["返信0"]));
+    expect(outside()).toHaveLength(16);
+    expect(calls).toHaveLength(48);
   });
 
   it("新しい2件を古い順に返す", async () => {
     const { read } = await setup(1, 4);
     const [koe] = await read([{ ownerDid: ownerDid(0), koeRkey: "k1" }]);
-    expect(koe.answers.map((a) => a.body)).toEqual(["返信2", "返信3"]);
+    expect(koe.answers).toEqual(["返信2", "返信3"]);
   });
 
   it("ほかの人が送った声の返信は返さず、PDS も読まない", async () => {
@@ -121,7 +170,7 @@ describe("送信トレイ", () => {
     const { store, read } = await setup(1, 2);
     records.delete(`at://${ownerDid(0)}/blue.mado.answer/a0`);
     const [koe] = await read([{ ownerDid: ownerDid(0), koeRkey: "k1" }]);
-    expect(koe).toMatchObject({ failed: false, answers: [{ body: "返信1" }] });
+    expect(koe).toMatchObject({ failed: false, answers: ["返信1"] });
     expect((await store.listAnswerRefs(ownerDid(0), "k1")).map((r) => r.rkey)).toEqual(["a1"]);
   });
 
@@ -145,17 +194,49 @@ describe("送信トレイ", () => {
     const { store, list } = await setup(1, 3);
     const did = ownerDid(0);
     const answers = [1, 2, 3].map((n) => ({ ownerDid: did, rkey: `a${n}`, koeRkey: "k1", createdAt: AT_SEC + n }));
-    await store.syncOwnerRecords(did, answers, [{ ownerDid: did, rkey: "b1", slug: "new", title: "新しい窓" }], AT_SEC + 100);
+    await store.syncAnswers(did, answers, AT_SEC + 100);
     expect(await store.listAnswerRefs(did, "k1")).toEqual(answers);
+    await store.syncBoxes(did, [{ ownerDid: did, rkey: "b1", slug: "new", title: "新しい窓" }], AT_SEC + 100);
     expect((await list())[0].boxTitle).toBe("新しい窓");
   });
 
   it("突き合わせは、書いたばかりの行と、何も読めなかったときの行を消さない", async () => {
     const { store } = await setup(1, 3);
     const did = ownerDid(0);
-    await store.syncOwnerRecords(did, [], [], AT_SEC + 100);
+    await store.syncAnswers(did, [], AT_SEC + 100);
     expect(await store.listAnswerRefs(did, "k1")).toHaveLength(3);
-    await store.syncOwnerRecords(did, [{ ownerDid: did, rkey: "a0", koeRkey: "k1", createdAt: AT_SEC }], [], AT_SEC + 2);
+    await store.syncAnswers(did, [{ ownerDid: did, rkey: "a0", koeRkey: "k1", createdAt: AT_SEC }], AT_SEC + 2);
     expect((await store.listAnswerRefs(did, "k1")).map((r) => r.rkey)).toEqual(["a0", "a2"]);
+  });
+
+  it("窓の突き合わせは、作ったばかりの窓を残して、消えた窓の行を消す", async () => {
+    const { store, list } = await setup(1, 0);
+    const did = ownerDid(0);
+    const box = "3mqtms4wt662r";
+    const made = tidSeconds(box);
+    expect(new Date(made * 1000).getUTCFullYear()).toBe(2026);
+    await store.recordDelivery({ ownerDid: did, koeRkey: "k1", boxRkey: box, senderDid: SENDER, body: "声" });
+    await store.upsertBox({ ownerDid: did, rkey: box, slug: "s", title: "消えた窓" });
+    const live = [{ ownerDid: did, rkey: "b1", slug: "main", title: "窓" }];
+    await store.syncBoxes(did, [], made + 100);
+    await store.syncBoxes(did, live, made);
+    expect((await list())[0].boxTitle).toBe("消えた窓");
+    await store.syncBoxes(did, live, made + 1);
+    expect((await list())[0].boxTitle).toBeUndefined();
+  });
+
+  it("消えた窓の声を開くと 404 になり、窓の行が消える。読めないだけなら残す", async () => {
+    const { list, locals } = await setup(1, 0);
+    const did = ownerDid(0);
+    const open = () =>
+      withRequestScope(undefined, () =>
+        openKoe({ params: { handle: did, slug: "main", rkey: "k1" }, locals: locals(SENDER), url: new URL("https://mado.test/") } as never),
+      );
+    broken.add(did);
+    await expect(open()).rejects.toMatchObject({ status: 404 });
+    expect((await list())[0].boxTitle).toBe("窓");
+    broken.clear();
+    await expect(open()).rejects.toMatchObject({ status: 404 });
+    expect((await list())[0].boxTitle).toBeUndefined();
   });
 });

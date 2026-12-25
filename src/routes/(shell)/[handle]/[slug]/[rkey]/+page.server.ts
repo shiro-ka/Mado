@@ -1,6 +1,6 @@
 import { error, redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import { getKoeRecord, getBoxRecord, findBoxBySlug, getProfile } from "$lib/atproto/index.js";
+import { getKoeRecord, getBoxRecord, isBoxDeleted, findBoxBySlug, getProfile } from "$lib/atproto/index.js";
 import { answersOfKoe } from "$lib/answers.server.js";
 import { requireOwner } from "$lib/owner.server.js";
 import { koePath, koeUri as koeUriOf, rkeyOfUri } from "$lib/urls.js";
@@ -24,16 +24,22 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 
   let question: Question | null = record;
   let box: QuestionBox | null = null;
+  let boxRkey: string | null = null;
   if (record) {
-    box = await boxOf(rkeyOfUri(record.boxUri));
+    boxRkey = rkeyOfUri(record.boxUri);
+    box = await boxOf(boxRkey);
   } else if (session && !isOwner) {
     const copy = await store.getSentCopy(ownerDid, params.rkey, session.did);
     if (copy?.boxRkey) {
-      box = await boxOf(copy.boxRkey);
+      boxRkey = copy.boxRkey;
+      box = await boxOf(boxRkey);
       if (box) question = { uri: koeUri, cid: "", rkey: params.rkey, boxUri: box.uri, body: copy.body, createdAt: copy.sentAt };
     }
   }
 
+  if (boxRkey && !box && (await isBoxDeleted(ownerDid, boxRkey))) {
+    await store.deleteBox(ownerDid, boxRkey).catch((err) => console.error("[/[handle]/[slug]/[rkey]] dropping a deleted box failed", err));
+  }
   if (!question || !box) throw error(404, "声が見つかりません");
   if (box.slug !== params.slug) throw redirect(307, koePath(cleanHandle, box.slug, params.rkey));
 

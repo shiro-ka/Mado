@@ -114,6 +114,12 @@ export async function getBoxRecord(did: string, rkey: string): Promise<QuestionB
   });
 }
 
+export async function isBoxDeleted(did: string, rkey: string): Promise<boolean> {
+  const agent = await repoAgent(did);
+  if (!agent) return false;
+  return agent.com.atproto.repo.getRecord({ repo: did, collection: NSID.BOX, rkey }).then(() => false, isRecordNotFound);
+}
+
 export async function listBoxes(did: string): Promise<QuestionBox[]> {
   return readRepo(did, [], async (agent) => {
     const records = await listAllRecords(agent, did, NSID.BOX);

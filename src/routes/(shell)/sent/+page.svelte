@@ -16,5 +16,5 @@
     <RefreshButton />
   </div>
 
-  <SentList sent={data.sent} selfAvatar={data.session?.avatar} />
+  <SentList sent={data.sent} firstAnswers={data.firstAnswers} selfAvatar={data.session?.avatar} />
 </div>

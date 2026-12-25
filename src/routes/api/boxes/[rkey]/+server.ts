@@ -2,6 +2,7 @@ import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { z } from "zod";
 import { jsonError, readJson, withSession } from "$lib/api.server.js";
+import { forgetAnswerBodies } from "$lib/answers.server.js";
 import { restoreOAuthSession } from "$lib/oauth.server.js";
 import { getBoxRecord, updateBoxRecord, deleteBoxWithContents, isSlugTaken } from "$lib/atproto/index.js";
 import { slugSchema, boxTitleSchema, boxDescriptionSchema } from "$lib/validation.js";
@@ -42,7 +43,7 @@ export const PATCH: RequestHandler = (event) =>
     if (!success) return jsonError(500, "更新に失敗しました");
     await store
       .upsertBox({ ownerDid: session.did, rkey: event.params.rkey, slug: data.slug ?? box.slug, title: data.title ?? box.title })
-      .catch((err) => console.error("[/api/boxes] recording the box failed", err));
+      .catch((err) => console.error("[/api/boxes/[rkey]] recording the box failed", err));
 
     return json({});
   });
@@ -54,6 +55,7 @@ export const DELETE: RequestHandler = (event) =>
 
     const deleted = await deleteBoxWithContents({ sessionFetch, did: session.did, boxRkey: event.params.rkey });
     if (!deleted) return jsonError(500, "削除に失敗しました");
+    await forgetAnswerBodies(store, session.did, deleted).catch((err) => console.error("[/api/boxes/[rkey]] forgetting the answer bodies failed", err));
     await store.deleteDeliveries(session.did, deleted, event.params.rkey);
     return json({});
   });

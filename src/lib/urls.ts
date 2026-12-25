@@ -43,3 +43,13 @@ export function koeUri(did: string, rkey: string): string {
 export function rkeyOfUri(uri: string): string {
   return uri.split("/").pop() ?? "";
 }
+
+const TID = /^[234567abcdefghij][234567a-z]{12}$/;
+const TID_DIGITS = "234567abcdefghijklmnopqrstuvwxyz";
+
+export function tidSeconds(rkey: string): number {
+  if (!TID.test(rkey)) return 0;
+  let micros = 0;
+  for (const c of rkey.slice(0, 11)) micros = micros * 32 + TID_DIGITS.indexOf(c);
+  return Math.floor(micros / 1_000_000);
+}

@@ -98,7 +98,10 @@ export type SentItem = {
   ownerAvatar?: string;
   answerCount: number;
   hasNewAnswer: boolean;
+  answersIncluded: boolean;
 };
+
+export type KoeAnswers = { ownerDid: string; koeRkey: string; answers: string[]; failed: boolean };
 
 export type FilterTab = "new" | "heard" | "all";
 
