@@ -19,7 +19,7 @@ function agentFor(service: string): AtpAgent {
   return agent;
 }
 
-function publicAgent(): AtpAgent {
+function handleResolverAgent(): AtpAgent {
   return agentFor(DEFAULT_PDS);
 }
 
@@ -152,7 +152,7 @@ async function fetchHandleDid(handle: string): Promise<string | null> {
     handleDidCache.set(handle, remembered);
     return remembered;
   }
-  const agent = publicAgent();
+  const agent = handleResolverAgent();
   try {
     const res = await agent.resolveHandle({ handle });
     handleDidCache.set(handle, res.data.did);

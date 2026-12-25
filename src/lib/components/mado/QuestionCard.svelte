@@ -159,7 +159,7 @@
   </div>
 
   {#if failed}
-    <p data-suisou-text="fs-12 end" data-suisou="px-2 error">{failed}</p>
+    <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{failed}</p>
   {/if}
 
   {#if replying}

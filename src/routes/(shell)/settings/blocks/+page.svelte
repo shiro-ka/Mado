@@ -66,7 +66,7 @@
           </span>
         </div>
         {#if failed?.did === b.did}
-          <p data-suisou-text="fs-12 end" data-suisou="px-2 error">{failed.text}</p>
+          <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{failed.text}</p>
         {/if}
       {/each}
     </div>

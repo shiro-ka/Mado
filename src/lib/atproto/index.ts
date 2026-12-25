@@ -16,4 +16,4 @@ export {
   deleteBoxWithContents,
   deleteKoeWithAnswers,
 } from "./records.js";
-export { getViewerFollowsActor, writeFollow, createBskyPost } from "./bsky.js";
+export { isFollowing, writeFollow, createBskyPost } from "./bsky.js";

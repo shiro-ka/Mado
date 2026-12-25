@@ -176,6 +176,8 @@ export async function createOAuthClient(
   const rawKeys = env.OAUTH_PRIVATE_KEYS ?? "[]";
   const keyset = await getKeyset(rawKeys);
 
+  const sessionKey = (did: string) => (deviceKey ? store.oauthSessionKey(deviceKey, did) : did);
+
   return new OAuthClient({
     fetch: workerFetch,
     handleResolver: new AtprotoDohHandleResolver({
@@ -230,9 +232,9 @@ export async function createOAuthClient(
       del: (k) => store.delOAuthState(k),
     }),
     sessionStore: wrapDpopStore({
-      get: (k) => store.getOAuthSession(deviceKey ? `${deviceKey}:${k}` : k),
-      set: (k, v) => store.setOAuthSession(deviceKey ? `${deviceKey}:${k}` : k, v),
-      del: (k) => store.delOAuthSession(deviceKey ? `${deviceKey}:${k}` : k),
+      get: (k) => store.getOAuthSession(sessionKey(k)),
+      set: (k, v) => store.setOAuthSession(sessionKey(k), v),
+      del: (k) => store.delOAuthSession(sessionKey(k)),
     }, sessionEventReporter(env)),
   });
 }

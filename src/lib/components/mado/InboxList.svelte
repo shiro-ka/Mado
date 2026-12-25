@@ -144,7 +144,7 @@
               <Button variant="ghost" loading={undoing === question.rkey} onclick={() => undoThrough(question.rkey)}>取り消す</Button>
             </div>
             {#if undoFailed?.rkey === question.rkey}
-              <p data-suisou-text="fs-12 end" data-suisou="px-2 error">{undoFailed.text}</p>
+              <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{undoFailed.text}</p>
             {/if}
           {:else}
             <QuestionCard

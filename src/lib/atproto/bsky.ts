@@ -3,7 +3,7 @@ import { createRecord, xrpc } from "./client.js";
 import { ogImagePath } from "../urls.js";
 import { CATCHPHRASE } from "../brand.js";
 
-export async function getViewerFollowsActor(
+export async function isFollowing(
   sessionFetch: SessionFetch,
   actorDid: string
 ): Promise<boolean | null> {
@@ -15,7 +15,7 @@ export async function getViewerFollowsActor(
     });
     return typeof data.viewer?.following === "string";
   } catch (err) {
-    console.warn("[getViewerFollowsActor]", err);
+    console.warn("[isFollowing]", err);
     return null;
   }
 }

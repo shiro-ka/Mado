@@ -1,7 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { restoreOAuthSession } from "$lib/oauth.server.js";
-import { getViewerFollowsActor } from "$lib/atproto/index.js";
+import { isFollowing } from "$lib/atproto/index.js";
 import { getOfficialAccount } from "$lib/notify.server.js";
 
 export const load: PageServerLoad = async ({ platform, locals }) => {
@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ platform, locals }) => {
   let following: boolean | null = false;
   if (official) {
     const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
-    following = sessionFetch ? await getViewerFollowsActor(sessionFetch, official.did) : null;
+    following = sessionFetch ? await isFollowing(sessionFetch, official.did) : null;
   }
 
   return {

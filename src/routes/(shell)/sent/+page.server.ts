@@ -1,6 +1,5 @@
 import { redirect } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import { CloudflareStore } from "$lib/store.js";
 import { getAnswersByOwner, getProfiles, listBoxes } from "$lib/atproto/index.js";
 import type { SentItem } from "../../../types/index.js";
 import { koePath, koeUri } from "$lib/urls.js";
@@ -14,11 +13,11 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-export const load: PageServerLoad = async ({ locals, platform }) => {
+export const load: PageServerLoad = async ({ locals }) => {
   const session = await locals.getSession();
   if (!session) throw redirect(303, "/?next=/sent");
 
-  const store = new CloudflareStore(platform!.env);
+  const store = locals.store;
 
   return {
     sent: (async () => {

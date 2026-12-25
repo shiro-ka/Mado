@@ -41,22 +41,22 @@ export class CloudflareStore {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async getOAuthSession(did: string): Promise<any> {
-    const val = await this.env.OAUTH_SESSION.get(did, "json");
+  async getOAuthSession(key: string): Promise<any> {
+    const val = await this.env.OAUTH_SESSION.get(key, "json");
     return val ?? undefined;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async setOAuthSession(did: string, value: any): Promise<void> {
-    await this.env.OAUTH_SESSION.put(did, JSON.stringify(value));
+  async setOAuthSession(key: string, value: any): Promise<void> {
+    await this.env.OAUTH_SESSION.put(key, JSON.stringify(value));
   }
 
-  async delOAuthSession(did: string): Promise<void> {
-    await this.env.OAUTH_SESSION.delete(did);
+  async delOAuthSession(key: string): Promise<void> {
+    await this.env.OAUTH_SESSION.delete(key);
   }
 
-  async hasOAuthSession(did: string): Promise<boolean> {
-    const val = await this.env.OAUTH_SESSION.get(did);
+  async hasOAuthSession(key: string): Promise<boolean> {
+    const val = await this.env.OAUTH_SESSION.get(key);
     return val !== null;
   }
 

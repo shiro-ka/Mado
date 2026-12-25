@@ -177,7 +177,7 @@
       <DeleteQuestionButton rkey={data.question.rkey} />
     </div>
     {#if toggleFailed}
-      <p data-suisou-text="fs-12 end" data-suisou="px-2 error">{toggleFailed}</p>
+      <p role="alert" data-suisou-text="fs-12 end" data-suisou="px-2 error">{toggleFailed}</p>
     {/if}
   {/if}
 </div>
