@@ -141,7 +141,7 @@
     outline-offset: 2px;
   }
   .custom:not(.chosen) {
-    background: conic-gradient(#f47eb0, #f48d3c, #e8b931, #9bb93d, #44c1b8, #78aef3, #c58ff3, #f47eb0);
+    background: conic-gradient(#f47eb0, #f48d3c, #e8b931, #9bb93d, #44c1b8, #7db1f3, #c58ff3, #f47eb0);
   }
   .custom input {
     position: absolute;
