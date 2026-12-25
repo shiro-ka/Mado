@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadFailed from "$lib/components/mado/LoadFailed.svelte";
   import { Send } from "lucide-svelte";
   import { page } from "$app/state";
   import SentCard from "$lib/components/mado/SentCard.svelte";
@@ -69,4 +70,6 @@
       {/each}
     </div>
   {/if}
+{:catch}
+  <LoadFailed />
 {/await}

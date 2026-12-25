@@ -39,7 +39,7 @@ export const GET: RequestHandler = async ({ url, cookies, platform, locals }) =>
     }
     const did = session.did;
 
-    const profile = await getProfile(did);
+    const profile = await getProfile(did).catch(() => null);
     let handle = profile?.handle;
     if (!handle) {
       try {

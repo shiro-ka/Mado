@@ -1,12 +1,14 @@
 import { AtpAgent } from "@atproto/api";
+import { error } from "@sveltejs/kit";
 import type { SessionFetch } from "../oauth.server.js";
 import { sharedInRequest } from "../requestScope.server.js";
 import { edgeGet, edgePut } from "../edgeCache.server.js";
+import { memoryCache } from "../memoryCache.js";
 
 const DEFAULT_PDS = "https://bsky.social";
 const APPVIEW_URL = "https://public.api.bsky.app";
 
-const agents = new Map<string, AtpAgent>();
+const agents = memoryCache<AtpAgent>(Infinity, 200);
 
 function agentFor(service: string): AtpAgent {
   let agent = agents.get(service);
@@ -21,9 +23,19 @@ function publicAgent(): AtpAgent {
   return agentFor(DEFAULT_PDS);
 }
 
-export async function repoAgent(repoDid: string): Promise<AtpAgent> {
+export function isGone(err: unknown): boolean {
+  if (!(err instanceof Error) || !("status" in err) || !("error" in err)) return false;
+  return err.status === 400 || err.status === 404;
+}
+
+export function unreachable(err: unknown): never {
+  console.error("[atproto] reading failed", err);
+  error(503, "読み込めませんでした。時間をおいてもう一度お試しください");
+}
+
+export async function repoAgent(repoDid: string): Promise<AtpAgent | null> {
   const pds = await getPdsUrl(repoDid);
-  return agentFor(pds ?? DEFAULT_PDS);
+  return pds ? agentFor(pds) : null;
 }
 
 function appViewAgent(): AtpAgent {
@@ -32,8 +44,8 @@ function appViewAgent(): AtpAgent {
 
 export type RecordScan = Array<{ uri: string; cid: string; value: unknown }>;
 
-const recordScanCache = new Map<string, { records: RecordScan; exp: number; at: number }>();
 const RECORD_SCAN_TTL_MS = 30 * 1000;
+const recordScanCache = memoryCache<{ records: RecordScan; at: number }>(RECORD_SCAN_TTL_MS, 50);
 const PAGE_SIZE = 100;
 
 function recordScanKey(repo: string, collection: string): string {
@@ -42,7 +54,7 @@ function recordScanKey(repo: string, collection: string): string {
 
 export async function invalidateRecords(repo: string, collection: string): Promise<void> {
   const key = recordScanKey(repo, collection);
-  recordScanCache.delete(key);
+  recordScanCache.del(key);
   await edgePut(`written:${key}`, String(Date.now()), (RECORD_SCAN_TTL_MS * 2) / 1000);
 }
 
@@ -55,7 +67,7 @@ export async function listAllRecords(
 ): Promise<RecordScan> {
   const cacheKey = recordScanKey(repo, collection);
   const cached = recordScanCache.get(cacheKey);
-  if (cached && cached.exp > Date.now() && cached.at > freshAfter) {
+  if (cached && cached.at > freshAfter) {
     const writtenAt = Number(await edgeGet(`written:${cacheKey}`)) || 0;
     if (cached.at > writtenAt) return cached.records;
   }
@@ -78,7 +90,7 @@ export async function listAllRecords(
       `[listAllRecords] hardCap ${hardCap} reached for ${collection} in ${repo} — older records not loaded`
     );
   }
-  recordScanCache.set(cacheKey, { records: out, exp: startedAt + RECORD_SCAN_TTL_MS, at: startedAt });
+  recordScanCache.set(cacheKey, { records: out, at: startedAt });
   return out;
 }
 
@@ -106,8 +118,9 @@ export async function getProfile(handleOrDid: string) {
   try {
     const res = await agent.getProfile({ actor: handleOrDid });
     return { ...res.data, displayName: res.data.displayName || undefined };
-  } catch {
-    return null;
+  } catch (err) {
+    if (isGone(err)) return null;
+    unreachable(err);
   }
 }
 
@@ -123,35 +136,36 @@ export async function getProfiles(dids: string[]) {
   return out;
 }
 
-const handleDidCache = new Map<string, { did: string; exp: number }>();
 const HANDLE_CACHE_TTL_MS = 10 * 60 * 1000;
+const handleDidCache = memoryCache<string>(HANDLE_CACHE_TTL_MS, 2000);
 
 export function resolveHandle(handle: string): Promise<string | null> {
   if (handle.startsWith("did:")) return Promise.resolve(handle);
   const cached = handleDidCache.get(handle);
-  if (cached && cached.exp > Date.now()) return Promise.resolve(cached.did);
+  if (cached) return Promise.resolve(cached);
   return sharedInRequest(`handle:${handle}`, () => fetchHandleDid(handle));
 }
 
 async function fetchHandleDid(handle: string): Promise<string | null> {
   const remembered = await edgeGet(`handle:${handle}`);
   if (remembered) {
-    handleDidCache.set(handle, { did: remembered, exp: Date.now() + HANDLE_CACHE_TTL_MS });
+    handleDidCache.set(handle, remembered);
     return remembered;
   }
   const agent = publicAgent();
   try {
     const res = await agent.resolveHandle({ handle });
-    handleDidCache.set(handle, { did: res.data.did, exp: Date.now() + HANDLE_CACHE_TTL_MS });
+    handleDidCache.set(handle, res.data.did);
     await edgePut(`handle:${handle}`, res.data.did, HANDLE_CACHE_TTL_MS / 1000);
     return res.data.did;
-  } catch {
-    return null;
+  } catch (err) {
+    if (isGone(err)) return null;
+    unreachable(err);
   }
 }
 
-const pdsCache = new Map<string, { pds: string; exp: number }>();
 const PDS_CACHE_TTL_MS = 60 * 60 * 1000;
+const pdsCache = memoryCache<string>(PDS_CACHE_TTL_MS, 2000);
 
 const DID_WEB_HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 
@@ -165,30 +179,42 @@ function didDocumentUrl(did: string): string | null {
 
 export function getPdsUrl(did: string): Promise<string | null> {
   const cached = pdsCache.get(did);
-  if (cached && cached.exp > Date.now()) return Promise.resolve(cached.pds);
+  if (cached) return Promise.resolve(cached);
   return sharedInRequest(`pds:${did}`, () => fetchPdsUrl(did));
 }
 
 async function fetchPdsUrl(did: string): Promise<string | null> {
-  const remembered = await edgeGet(`pds:${did}`);
+  const remembered = httpsOrigin(await edgeGet(`pds:${did}`));
   if (remembered) {
-    pdsCache.set(did, { pds: remembered, exp: Date.now() + PDS_CACHE_TTL_MS });
+    pdsCache.set(did, remembered);
     return remembered;
   }
   const docUrl = didDocumentUrl(did);
   if (!docUrl) return null;
+  let res: Response;
   try {
-    const res = await fetch(docUrl);
-    if (!res.ok) return null;
-    const doc = (await res.json()) as {
-      service?: Array<{ id: string; type: string; serviceEndpoint: string }>;
-    };
-    const pds = doc.service?.find((s) => s.id.endsWith("#atproto_pds"))?.serviceEndpoint ?? null;
-    if (pds) {
-      pdsCache.set(did, { pds, exp: Date.now() + PDS_CACHE_TTL_MS });
-      await edgePut(`pds:${did}`, pds, PDS_CACHE_TTL_MS / 1000);
-    }
-    return pds;
+    res = await fetch(docUrl);
+  } catch (err) {
+    unreachable(err);
+  }
+  if (res.status === 404 || res.status === 410) return null;
+  if (!res.ok) unreachable(new Error(`DID document ${res.status}`));
+  const doc = (await res.json().catch(() => null)) as {
+    service?: Array<{ id: string; type: string; serviceEndpoint: string }>;
+  } | null;
+  const pds = httpsOrigin(doc?.service?.find((s) => s.id.endsWith("#atproto_pds"))?.serviceEndpoint);
+  if (pds) {
+    pdsCache.set(did, pds);
+    await edgePut(`pds:${did}`, pds, PDS_CACHE_TTL_MS / 1000);
+  }
+  return pds;
+}
+
+function httpsOrigin(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.origin : null;
   } catch {
     return null;
   }
@@ -199,12 +225,13 @@ export async function createRecord(
   did: string,
   collection: string,
   record: unknown,
+  rkey?: string,
 ): Promise<{ uri: string; cid: string }> {
   return xrpc<{ uri: string; cid: string }>({
     sessionFetch,
     method: "POST",
     lexicon: "com.atproto.repo.createRecord",
-    body: { repo: did, collection, record },
+    body: { repo: did, collection, record, ...(rkey ? { rkey } : {}) },
   });
 }
 

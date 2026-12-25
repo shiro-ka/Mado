@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadFailed from "$lib/components/mado/LoadFailed.svelte";
   import OgMeta from "$lib/components/shell/OgMeta.svelte";
   import { profilePath, ogImagePath } from "$lib/urls.js";
   import { MessageCircle, Plus } from "lucide-svelte";
@@ -107,6 +108,8 @@
           {/each}
         </div>
       {/if}
+    {:catch}
+      <LoadFailed />
     {/await}
   </div>
 {:else}
@@ -167,6 +170,8 @@
           </div>
         </div>
       {/if}
+    {:catch}
+      <LoadFailed />
     {/await}
   </div>
 {/if}

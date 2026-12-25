@@ -1,4 +1,4 @@
-import { json, type RequestEvent } from "@sveltejs/kit";
+import { isHttpError, json, type RequestEvent } from "@sveltejs/kit";
 import type { z } from "zod";
 import type { AppSession, CloudflareStore } from "./store.js";
 import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
@@ -39,6 +39,7 @@ export async function withSession<E extends RequestEvent>(
   try {
     return await handler({ event, env: event.platform!.env, store: event.locals.store, session });
   } catch (err) {
+    if (isHttpError(err)) return fail(err.status, err.body.message);
     console.error(`[${event.request.method} ${event.url.pathname}]`, err);
     return fail(500, "サーバーでエラーが起きました");
   }

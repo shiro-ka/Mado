@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AtpAgent } from "@atproto/api";
 import type {
   BlueMadoBox,
   BlueMadoKoe,
@@ -10,6 +11,8 @@ import type {
 import type { SessionFetch } from "../oauth.server.js";
 import {
   repoAgent,
+  isGone,
+  unreachable,
   listAllRecords,
   invalidateRecords,
   createRecord,
@@ -92,24 +95,29 @@ function byCreatedAt(a: { createdAt: string }, b: { createdAt: string }) {
   return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
 }
 
-export async function getBoxRecord(did: string, rkey: string): Promise<QuestionBox | null> {
+async function readRepo<T>(did: string, missing: T, read: (agent: AtpAgent) => Promise<T>): Promise<T> {
   const agent = await repoAgent(did);
+  if (!agent) return missing;
   try {
-    const res = await agent.com.atproto.repo.getRecord({ repo: did, collection: NSID.BOX, rkey });
-    return toBox(res.data.value, res.data.uri, res.data.cid, did);
-  } catch {
-    return null;
+    return await read(agent);
+  } catch (err) {
+    if (isGone(err)) return missing;
+    unreachable(err);
   }
 }
 
+export async function getBoxRecord(did: string, rkey: string): Promise<QuestionBox | null> {
+  return readRepo(did, null, async (agent) => {
+    const res = await agent.com.atproto.repo.getRecord({ repo: did, collection: NSID.BOX, rkey });
+    return toBox(res.data.value, res.data.uri, res.data.cid, did);
+  });
+}
+
 export async function listBoxes(did: string): Promise<QuestionBox[]> {
-  const agent = await repoAgent(did);
-  try {
+  return readRepo(did, [], async (agent) => {
     const records = await listAllRecords(agent, did, NSID.BOX);
     return records.flatMap((r) => toBox(r.value, r.uri, r.cid, did) ?? []);
-  } catch {
-    return [];
-  }
+  });
 }
 
 export async function findBoxBySlug(did: string, slug: string): Promise<QuestionBox | null> {
@@ -123,28 +131,21 @@ export async function isSlugTaken(did: string, slug: string, exceptRkey?: string
 }
 
 export async function getKoeRecord(did: string, rkey: string): Promise<Question | null> {
-  const agent = await repoAgent(did);
-  try {
+  return readRepo(did, null, async (agent) => {
     const res = await agent.com.atproto.repo.getRecord({ repo: did, collection: NSID.KOE, rkey });
     return toKoe(res.data.value, res.data.uri, res.data.cid);
-  } catch {
-    return null;
-  }
+  });
 }
 
 export async function listQuestions(did: string, freshAfter = 0): Promise<Question[]> {
-  const agent = await repoAgent(did);
-  try {
+  return readRepo(did, [], async (agent) => {
     const records = await listAllRecords(agent, did, NSID.KOE, freshAfter);
     return records.flatMap((r) => toKoe(r.value, r.uri, r.cid) ?? []);
-  } catch {
-    return [];
-  }
+  });
 }
 
 export async function getAnswersByOwner(ownerDid: string): Promise<Map<string, Answer[]>> {
-  const agent = await repoAgent(ownerDid);
-  try {
+  return readRepo(ownerDid, new Map(), async (agent) => {
     const records = await listAllRecords(agent, ownerDid, NSID.ANSWER);
     const map = new Map<string, Answer[]>();
     for (const r of records) {
@@ -156,9 +157,7 @@ export async function getAnswersByOwner(ownerDid: string): Promise<Map<string, A
     }
     for (const list of map.values()) list.sort(byCreatedAt);
     return map;
-  } catch {
-    return new Map();
-  }
+  });
 }
 
 export async function listAnswers(ownerDid: string, koeUri: string): Promise<Answer[]> {
@@ -170,8 +169,9 @@ async function createAndInvalidate(
   did: string,
   collection: string,
   record: unknown,
+  rkey?: string,
 ): Promise<{ uri: string; cid: string }> {
-  const res = await createRecord(sessionFetch, did, collection, record);
+  const res = await createRecord(sessionFetch, did, collection, record, rkey);
   await invalidateRecords(did, collection);
   return res;
 }
@@ -181,8 +181,9 @@ export async function writeQuestion(params: {
   ownerDid: string;
   boxUri: string;
   body: string;
+  rkey?: string;
 }): Promise<{ uri: string; cid: string } | null> {
-  const { sessionFetch, ownerDid, boxUri, body } = params;
+  const { sessionFetch, ownerDid, boxUri, body, rkey } = params;
   try {
     const record: BlueMadoKoe = {
       $type: NSID.KOE,
@@ -190,8 +191,9 @@ export async function writeQuestion(params: {
       box: boxUri,
       createdAt: new Date().toISOString(),
     };
-    return await createAndInvalidate(sessionFetch, ownerDid, NSID.KOE, record);
-  } catch {
+    return await createAndInvalidate(sessionFetch, ownerDid, NSID.KOE, record, rkey);
+  } catch (err) {
+    console.error("[writeQuestion]", err);
     return null;
   }
 }
@@ -281,21 +283,18 @@ const DELETES_PER_BATCH = 100;
 async function deleteKoesWithAnswers(
   sessionFetch: SessionFetch,
   did: string,
-  pick: (koe: { rkey: string; box: string }) => boolean,
+  pickKoes: (agent: AtpAgent) => Promise<string[]>,
   last: { collection: string; rkey: string }[] = [],
 ): Promise<string[] | null> {
   await invalidateRecords(did, NSID.KOE);
   await invalidateRecords(did, NSID.ANSWER);
   try {
     const agent = await repoAgent(did);
-    const [koes, answers] = await Promise.all([
-      listAllRecords(agent, did, NSID.KOE),
-      listAllRecords(agent, did, NSID.ANSWER),
+    if (!agent) return null;
+    const [koeRkeys, answers] = await Promise.all([
+      pickKoes(agent),
+      listAllRecords(agent, did, NSID.ANSWER, 0, Infinity),
     ]);
-    const koeRkeys = koes
-      .map((r) => ({ rkey: rkeyOfUri(r.uri), box: refOf(r.value, "box") }))
-      .filter(pick)
-      .map((k) => k.rkey);
     const picked = new Set(koeRkeys);
     const writes = [
       ...answers
@@ -313,7 +312,8 @@ async function deleteKoesWithAnswers(
       });
     }
     return koeRkeys;
-  } catch {
+  } catch (err) {
+    console.error("[deleteKoesWithAnswers]", err);
     return null;
   } finally {
     await invalidateRecords(did, NSID.BOX);
@@ -329,9 +329,15 @@ export async function deleteBoxWithContents(params: {
 }): Promise<string[] | null> {
   const { sessionFetch, did, boxRkey } = params;
   const uri = boxUri(did, boxRkey);
-  return deleteKoesWithAnswers(sessionFetch, did, (k) => k.box === uri, [
-    { collection: NSID.BOX, rkey: boxRkey },
-  ]);
+  return deleteKoesWithAnswers(
+    sessionFetch,
+    did,
+    async (agent) =>
+      (await listAllRecords(agent, did, NSID.KOE, 0, Infinity))
+        .filter((r) => refOf(r.value, "box") === uri)
+        .map((r) => rkeyOfUri(r.uri)),
+    [{ collection: NSID.BOX, rkey: boxRkey }],
+  );
 }
 
 export async function deleteKoeWithAnswers(params: {
@@ -340,5 +346,14 @@ export async function deleteKoeWithAnswers(params: {
   koeRkey: string;
 }): Promise<boolean> {
   const { sessionFetch, did, koeRkey } = params;
-  return (await deleteKoesWithAnswers(sessionFetch, did, (k) => k.rkey === koeRkey)) !== null;
+  const deleted = await deleteKoesWithAnswers(sessionFetch, did, async (agent) => {
+    try {
+      await agent.com.atproto.repo.getRecord({ repo: did, collection: NSID.KOE, rkey: koeRkey });
+      return [koeRkey];
+    } catch (err) {
+      if (isGone(err)) return [];
+      throw err;
+    }
+  });
+  return deleted !== null;
 }

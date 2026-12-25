@@ -4,6 +4,7 @@ import { JoseKey } from "@atproto/jwk-jose";
 import type { CloudflareStore } from "./store.js";
 import { appOrigin } from "./api.server.js";
 import { edgeGet, edgePut } from "./edgeCache.server.js";
+import { memoryCache } from "./memoryCache.js";
 import { requestColo } from "./requestScope.server.js";
 
 export type SessionFetch = (pathname: string, init?: RequestInit) => Promise<Response>;
@@ -119,29 +120,6 @@ async function getKeyset(rawKeys: string): Promise<JoseKey[]> {
   );
   keysetCache = { raw: rawKeys, keyset };
   return keyset;
-}
-
-function memoryCache<V>(ttlMs: number, max: number) {
-  const entries = new Map<string, { value: V; at: number }>();
-  return {
-    get(key: string): V | undefined {
-      const entry = entries.get(key);
-      if (!entry) return undefined;
-      if (Date.now() - entry.at > ttlMs) {
-        entries.delete(key);
-        return undefined;
-      }
-      return entry.value;
-    },
-    set(key: string, value: V): void {
-      entries.delete(key);
-      entries.set(key, { value, at: Date.now() });
-      if (entries.size > max) entries.delete(entries.keys().next().value as string);
-    },
-    del(key: string): void {
-      entries.delete(key);
-    },
-  };
 }
 
 function layeredCache<V>(prefix: string, ttlMs: number, max: number) {

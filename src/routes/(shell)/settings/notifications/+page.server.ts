@@ -16,12 +16,10 @@ export const load: PageServerLoad = async ({ platform, locals }) => {
     getOfficialAccount(env),
   ]);
 
-  let following = false;
+  let following: boolean | null = false;
   if (official) {
     const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
-    if (sessionFetch) {
-      following = await getViewerFollowsActor(sessionFetch, official.did);
-    }
+    following = sessionFetch ? await getViewerFollowsActor(sessionFetch, official.did) : null;
   }
 
   return {

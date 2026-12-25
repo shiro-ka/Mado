@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { unblockSender } from "$lib/api.js";
+  import { failureText, unblockSender } from "$lib/api.js";
   import { User, Ban, ArrowLeft } from "lucide-svelte";
   import Button from "$lib/components/ui/Button.svelte";
   import type { PageData } from "./$types";
@@ -8,13 +8,16 @@
 
   let removed = $state(new Set<string>());
   let busy = $state<string | null>(null);
+  let failed = $state<{ did: string; text: string } | null>(null);
 
   async function unblock(did: string) {
     busy = did;
+    failed = null;
     try {
       await unblockSender(did);
       removed = new Set([...removed, did]);
-    } catch {
+    } catch (err) {
+      failed = { did, text: failureText(err, "解除できませんでした") };
     } finally {
       busy = null;
     }
@@ -62,6 +65,9 @@
             <Button variant="outline" loading={busy === b.did} onclick={() => unblock(b.did)}>解除</Button>
           </span>
         </div>
+        {#if failed?.did === b.did}
+          <p data-suisou-text="fs-12 end" data-suisou="px-2 error">{failed.text}</p>
+        {/if}
       {/each}
     </div>
   {/if}

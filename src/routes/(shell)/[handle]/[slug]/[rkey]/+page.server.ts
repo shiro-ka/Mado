@@ -5,7 +5,7 @@ import { requireOwner } from "$lib/owner.server.js";
 import { koePath, koeUri as koeUriOf, rkeyOfUri } from "$lib/urls.js";
 import type { Question, QuestionBox } from "$lib/../types/index.js";
 
-export const load: PageServerLoad = async ({ params, locals, url, platform }) => {
+export const load: PageServerLoad = async ({ params, locals, url }) => {
   const session = await locals.getSession();
   const { handle: cleanHandle, did: ownerDid } = await requireOwner(params.handle, session);
   const store = locals.store;
@@ -56,10 +56,5 @@ export const load: PageServerLoad = async ({ params, locals, url, platform }) =>
     return { ...common, isOwner: true as const, handled, senderDid, senderProfile, senderBlocked };
   }
 
-  if (session) {
-    const marking = store.markSentRead(session.did, ownerDid, params.rkey);
-    if (platform?.ctx) platform.ctx.waitUntil(marking);
-    else await marking;
-  }
-  return { ...common, isOwner: false as const };
+  return { ...common, isOwner: false as const, ownerDid };
 };

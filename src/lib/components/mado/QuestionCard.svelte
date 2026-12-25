@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { markHeard, markUnheard, blockSender, deleteKoe } from "$lib/api.js";
+  import { failureText, markHeard, markUnheard, blockSender, deleteKoe } from "$lib/api.js";
   import { User, ChevronRight, Archive, ArchiveRestore, EllipsisVertical, Ban, Trash2 } from "lucide-svelte";
   import MadoIcon from "$lib/components/ui/MadoIcon.svelte";
   import Button from "$lib/components/ui/Button.svelte";
@@ -47,8 +47,8 @@
       else if (kind === "unheard") onUnheard?.();
       else if (kind === "block") onBlocked?.(question.senderDid!);
       else onDeleted?.();
-    } catch {
-      failed = { through: "既読にできませんでした", unheard: "未読に戻せませんでした", block: "ブロックできませんでした", delete: "削除できませんでした" }[kind];
+    } catch (err) {
+      failed = failureText(err, { through: "既読にできませんでした", unheard: "未読に戻せませんでした", block: "ブロックできませんでした", delete: "削除できませんでした" }[kind]);
     } finally {
       busy = null;
     }

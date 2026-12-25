@@ -8,6 +8,10 @@ export * from "./ogHtml.js";
 
 const SYMBOL_FAMILIES = ["Noto Sans Symbols 2", "Noto Sans Symbols"];
 
+export const OG_CACHE_LONG = "public, max-age=86400, s-maxage=86400";
+export const OG_CACHE_SHORT = "public, max-age=300, s-maxage=300";
+export const OG_NO_STORE = "no-store";
+
 export async function fetchImageDataUri(url?: string): Promise<string | null> {
   if (!url) return null;
   let target = url;
@@ -30,7 +34,7 @@ export async function renderOg(
   html: string,
   text: string,
   ctx?: App.Platform["ctx"],
-  cacheControl = "public, max-age=86400, s-maxage=86400"
+  cacheControl = OG_CACHE_LONG
 ): Promise<Response> {
   const { ImageResponse, GoogleFont, cache } = await import("@cf-wasm/og/workerd");
   const { htmlToReact } = await import("@cf-wasm/og/html-to-react");
@@ -62,11 +66,18 @@ export async function renderOg(
   return res;
 }
 
-export type OgOwner = { did: string | null; handle: string; name: string; avatarUri: string | null; theme: Theme };
+export type OgOwner = {
+  did: string | null;
+  handle: string;
+  name: string;
+  avatarUri: string | null;
+  theme: Theme;
+  failed: boolean;
+};
 
 export async function loadOgOwner(rawHandle: string, store: CloudflareStore): Promise<OgOwner> {
   const handle = handleFromParam(rawHandle);
-  const fallback: OgOwner = { did: null, handle, name: handle, avatarUri: null, theme: themeFor() };
+  const fallback: OgOwner = { did: null, handle, name: handle, avatarUri: null, theme: themeFor(), failed: false };
   try {
     const did = await resolveHandle(handle);
     if (!did) return fallback;
@@ -77,8 +88,9 @@ export async function loadOgOwner(rawHandle: string, store: CloudflareStore): Pr
       name: prof?.displayName || prof?.handle || handle,
       avatarUri: await fetchImageDataUri(prof?.avatar?.replace("/img/avatar/", "/img/avatar_thumbnail/")),
       theme: themeFor(colorsOf(parseCardStyle(card?.style))),
+      failed: false,
     };
   } catch {
-    return fallback;
+    return { ...fallback, failed: true };
   }
 }

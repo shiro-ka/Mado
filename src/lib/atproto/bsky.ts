@@ -6,7 +6,7 @@ import { CATCHPHRASE } from "../brand.js";
 export async function getViewerFollowsActor(
   sessionFetch: SessionFetch,
   actorDid: string
-): Promise<boolean> {
+): Promise<boolean | null> {
   try {
     const data = await xrpc<{ viewer?: { following?: string } }>({
       sessionFetch,
@@ -16,7 +16,7 @@ export async function getViewerFollowsActor(
     return typeof data.viewer?.following === "string";
   } catch (err) {
     console.warn("[getViewerFollowsActor]", err);
-    return false;
+    return null;
   }
 }
 

@@ -198,6 +198,35 @@ export class CloudflareStore {
     return row !== null;
   }
 
+  async findPendingDelivery(d: { ownerDid: string; boxRkey: string; senderDid: string; body: string }): Promise<string | null> {
+    const row = await this.env.DB.prepare(
+      "SELECT koe_rkey FROM deliveries WHERE owner_did = ? AND sender_did = ? AND box_rkey = ? AND body = ? AND sent_at IS NULL LIMIT 1"
+    )
+      .bind(d.ownerDid, d.senderDid, d.boxRkey, d.body)
+      .first<{ koe_rkey: string }>();
+    return row?.koe_rkey ?? null;
+  }
+
+  async recordPendingDelivery(d: { ownerDid: string; koeRkey: string; boxRkey: string; senderDid: string; body: string }): Promise<void> {
+    await this.env.DB.prepare(
+      "INSERT INTO deliveries (owner_did, koe_rkey, box_rkey, sender_did, sent_at, body) VALUES (?, ?, ?, ?, NULL, ?)"
+    )
+      .bind(d.ownerDid, d.koeRkey, d.boxRkey, d.senderDid, d.body)
+      .run();
+  }
+
+  async confirmDelivery(ownerDid: string, koeRkey: string): Promise<void> {
+    await this.env.DB.prepare("UPDATE deliveries SET sent_at = ? WHERE owner_did = ? AND koe_rkey = ?")
+      .bind(nowSec(), ownerDid, koeRkey)
+      .run();
+  }
+
+  async dropPendingDelivery(ownerDid: string, koeRkey: string): Promise<void> {
+    await this.env.DB.prepare("DELETE FROM deliveries WHERE owner_did = ? AND koe_rkey = ? AND sent_at IS NULL")
+      .bind(ownerDid, koeRkey)
+      .run();
+  }
+
   async recordDelivery(d: { ownerDid: string; koeRkey: string; boxRkey: string; senderDid: string; body: string }): Promise<void> {
     await this.env.DB.prepare(
       `INSERT INTO deliveries (owner_did, koe_rkey, box_rkey, sender_did, sent_at, body) VALUES (?, ?, ?, ?, ?, ?)
@@ -283,11 +312,11 @@ export class CloudflareStore {
     }));
   }
 
-  async markSentRead(senderDid: string, ownerDid: string, koeRkey: string): Promise<void> {
+  async markSentRead(senderDid: string, ownerDid: string, koeRkey: string, seenUntil: number): Promise<void> {
     await this.env.DB.prepare(
-      "UPDATE deliveries SET sender_read_at = ? WHERE sender_did = ? AND owner_did = ? AND koe_rkey = ?"
+      "UPDATE deliveries SET sender_read_at = MAX(COALESCE(sender_read_at, 0), ?1) WHERE sender_did = ?2 AND owner_did = ?3 AND koe_rkey = ?4"
     )
-      .bind(nowSec(), senderDid, ownerDid, koeRkey)
+      .bind(seenUntil, senderDid, ownerDid, koeRkey)
       .run();
   }
 

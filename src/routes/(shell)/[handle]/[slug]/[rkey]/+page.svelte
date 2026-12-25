@@ -1,6 +1,6 @@
 <script lang="ts">
   import OgMeta from "$lib/components/shell/OgMeta.svelte";
-  import { markHeard, markUnheard } from "$lib/api.js";
+  import { failureText, markHeard, markSentRead, markUnheard } from "$lib/api.js";
   import { boxPath, koePath, ogImagePath } from "$lib/urls.js";
   import { ArrowLeft, User, Lock, MessageCircle, Archive, ArchiveRestore } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
@@ -16,14 +16,24 @@
 
   let { data }: { data: PageData } = $props();
 
+  $effect(() => {
+    if (data.isOwner || !data.session) return;
+    const latest = data.answers.at(-1)?.createdAt;
+    if (latest) markSentRead(data.ownerDid, data.question.rkey, latest).catch(() => {});
+  });
+
   let toggling = $state(false);
+  let toggleFailed = $state<string | null>(null);
   async function toggleHeard() {
     if (!data.isOwner) return;
     toggling = true;
+    toggleFailed = null;
+    const wasHandled = data.handled;
     try {
-      await (data.handled ? markUnheard : markHeard)(data.question.rkey);
+      await (wasHandled ? markUnheard : markHeard)(data.question.rkey);
       await invalidateAll();
-    } catch {
+    } catch (err) {
+      toggleFailed = failureText(err, wasHandled ? "未読に戻せませんでした" : "既読にできませんでした");
     } finally {
       toggling = false;
     }
@@ -166,6 +176,9 @@
       {/if}
       <DeleteQuestionButton rkey={data.question.rkey} />
     </div>
+    {#if toggleFailed}
+      <p data-suisou-text="fs-12 end" data-suisou="px-2 error">{toggleFailed}</p>
+    {/if}
   {/if}
 </div>
 

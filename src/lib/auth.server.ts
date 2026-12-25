@@ -216,7 +216,7 @@ export async function renewSession(
   if (!sessionId) return entry.session;
   const remaining = entry.expiresAt === null ? 0 : entry.expiresAt - Math.floor(Date.now() / 1000);
   if (remaining > SESSION_TTL - SESSION_RENEW_AFTER) return entry.session;
-  const profile = await getProfile(entry.session.did);
+  const profile = await getProfile(entry.session.did).catch(() => null);
   const session: AppSession = profile
     ? {
         ...entry.session,

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { followOfficial, saveNotificationPrefs } from "$lib/api.js";
+  import { failureText, followOfficial, saveNotificationPrefs } from "$lib/api.js";
   import { untrack } from "svelte";
   import { Bell, Check, AlertCircle, UserPlus, ArrowLeft } from "lucide-svelte";
   import BlueskyIcon from "$lib/components/ui/BlueskyIcon.svelte";
@@ -9,11 +9,11 @@
 
   let { data }: { data: PageData } = $props();
 
-  let followed = $state(untrack(() => data.following));
+  let followed = $state<boolean | null>(untrack(() => data.following));
   let enabled = $state(untrack(() => data.dmEnabled));
 
   let followBusy = $state(false);
-  let followError = $state(false);
+  let followError = $state<string | null>(null);
   let saving = $state(false);
   let toggleError = $state(false);
 
@@ -24,12 +24,12 @@
   async function follow() {
     if (followBusy) return;
     followBusy = true;
-    followError = false;
+    followError = null;
     try {
       await followOfficial();
       followed = true;
-    } catch {
-      followError = true;
+    } catch (err) {
+      followError = failureText(err, "フォローに失敗しました。時間をおいて再試行してください。");
     } finally {
       followBusy = false;
     }
@@ -82,7 +82,7 @@
         <span data-suisou-item="media-tail">
           <Toggle
             bind:checked={enabled}
-            disabled={!followed || saving}
+            disabled={(followed !== true && !enabled) || saving}
             onCheckedChange={persistToggle}
           />
         </span>
@@ -95,12 +95,16 @@
         </p>
       {/if}
 
-      {#if !followed}
+      {#if followed !== true}
         <div data-suisou-layout="stack" data-suisou="bd-top p-3" class="foot">
           <div data-suisou-item="media">
             <AlertCircle data-suisou-item="media-figure" data-suisou-text="fs-20" data-suisou="note" />
             <p data-suisou-item="media-content" data-suisou-text="fs-14" data-suisou="note" class="doc">
-              DMで通知を受け取るには、公式アカウントのフォローが必要です。
+              {#if followed === null}
+                公式アカウントをフォローしているか確かめられませんでした。DMで通知を受け取るには、公式アカウントのフォローが必要です。
+              {:else}
+                DMで通知を受け取るには、公式アカウントのフォローが必要です。
+              {/if}
             </p>
           </div>
           <div data-suisou-layout="row wrap">
@@ -123,7 +127,7 @@
           {#if followError}
             <p data-suisou-layout="row" data-suisou-text="fs-12" data-suisou="error" role="alert">
               <AlertCircle data-suisou-text="fs-16" />
-              フォローに失敗しました。時間をおいて再試行してください。
+              {followError}
             </p>
           {/if}
         </div>

@@ -14,7 +14,9 @@ export const POST: RequestHandler = (event) =>
     if (!official) return fail(503, "通知は現在利用できません");
     if (!sessionFetch) return fail(401, "再ログインが必要です");
 
-    if (await getViewerFollowsActor(sessionFetch, official.did)) return json({ following: true });
+    const following = await getViewerFollowsActor(sessionFetch, official.did);
+    if (following) return json({ following: true });
+    if (following === null) return fail(503, "フォローの状態を確かめられませんでした。時間をおいてもう一度お試しください");
 
     const res = await writeFollow({ sessionFetch, did: session.did, subjectDid: official.did });
     if (!res) return fail(500, "フォローに失敗しました");

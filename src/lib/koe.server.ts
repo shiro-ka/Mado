@@ -7,7 +7,6 @@ import {
   getBoxRecord,
   getKoeRecord,
   getProfile,
-  deleteRecord,
   invalidateRecords,
   createBskyPost,
   NSID,
@@ -15,6 +14,7 @@ import {
 import { notifyNewKoe } from "./notify.server.js";
 import { appOrigin } from "./api.server.js";
 import { koePath, koeUri as koeUriOf, rkeyOfUri } from "./urls.js";
+import { newTid } from "./tid.js";
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; status: number; message: string };
 
@@ -66,7 +66,10 @@ export async function sendKoe(
   if (!box.isOpen) return refuse(403, "この窓は現在受け付けていません");
   if (blocked) return refuse(403, "この窓への送信が制限されています");
 
-  const profilePromise = getProfile(senderDid);
+  const profilePromise = getProfile(senderDid).then(
+    (profile) => ({ profile }),
+    () => null,
+  );
   const ownerSessionPromise = restoreAnyOAuthSession(env, store, ownerDid);
   ctx.waitUntil(ownerSessionPromise);
 
@@ -74,29 +77,49 @@ export async function sendKoe(
   const dedupeKey = `dedupe:send:${senderDid}:${bodyHash}`;
   const boxKey = `rate:box:${senderDid}:${boxRkey}`;
   const globalKey = `rate:global:${senderDid}`;
-  if ((await store.hitLimit(dedupeKey, RATE_BOX_TTL)) !== 1) {
+  const taken: string[] = [];
+  const take = async (key: string, ttl: number) => {
+    const count = await store.hitLimit(key, ttl);
+    taken.push(key);
+    return count;
+  };
+  const release = () =>
+    store.releaseLimits(taken).catch((err) => console.error("[sendKoe] releasing the send limits failed", err));
+
+  if ((await take(dedupeKey, RATE_BOX_TTL)) !== 1) {
+    await release();
     return refuse(429, "同じ声を送信したばかりです。しばらく待ってから再送してください。");
   }
-  if ((await store.hitLimit(boxKey, RATE_BOX_TTL)) > 1) {
+  if ((await take(boxKey, RATE_BOX_TTL)) > 1) {
+    await release();
     return refuse(429, "送信が多すぎます。しばらく待ってから再試行してください");
   }
 
-  const senderProfile = await profilePromise;
-  if (senderProfile && spamScore(senderProfile) >= SPAM_SCORE_THRESHOLD) {
+  const checked = await profilePromise;
+  if (!checked) {
+    await release();
+    return refuse(503, "アカウントの状態を確かめられませんでした。時間をおいてもう一度お試しください");
+  }
+  if (!checked.profile || spamScore(checked.profile) >= SPAM_SCORE_THRESHOLD) {
     return refuse(403, "アカウントの状態により送信できません");
   }
 
-  if ((await store.hitLimit(globalKey, RATE_GLOBAL_TTL)) > 5) {
+  if ((await take(globalKey, RATE_GLOBAL_TTL)) > 5) {
+    await release();
     return refuse(429, "送信が多すぎます。しばらく待ってから再試行してください");
   }
 
   const ownerFetch = await ownerSessionPromise;
-  const delivered =
-    ownerFetch && (await deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body }));
+  const delivering = ownerFetch
+    ? deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body }).catch((err) => {
+        console.error("[sendKoe] delivering failed", err);
+        return null;
+      })
+    : Promise.resolve(null);
+  ctx.waitUntil(delivering);
+  const delivered = await delivering;
   if (!delivered) {
-    await store
-      .releaseLimits([dedupeKey, boxKey, globalKey])
-      .catch((err) => console.error("[sendKoe] releasing the send limits failed", err));
+    await release();
     return ownerFetch
       ? refuse(500, "声の送信に失敗しました")
       : refuse(503, "この窓はいま、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。");
@@ -106,30 +129,35 @@ export async function sendKoe(
   return { ok: true, value: delivered };
 }
 
+async function koeExists(ownerDid: string, koeRkey: string): Promise<boolean | null> {
+  try {
+    return (await getKoeRecord(ownerDid, koeRkey)) !== null;
+  } catch {
+    return null;
+  }
+}
+
 async function deliverKoe(
   store: CloudflareStore,
   ownerFetch: SessionFetch,
   koe: { ownerDid: string; boxUri: string; boxRkey: string; senderDid: string; body: string },
 ): Promise<{ uri: string } | null> {
-  const result = await writeQuestion({ sessionFetch: ownerFetch, ownerDid: koe.ownerDid, boxUri: koe.boxUri, body: koe.body });
-  if (!result) return null;
+  const pending = await store.findPendingDelivery(koe);
+  const koeRkey = pending ?? newTid();
+  if (!pending) await store.recordPendingDelivery({ ...koe, koeRkey });
 
-  const koeRkey = rkeyOfUri(result.uri);
-  try {
-    await store.recordDelivery({
-      ownerDid: koe.ownerDid,
-      koeRkey,
-      boxRkey: koe.boxRkey,
-      senderDid: koe.senderDid,
-      body: koe.body,
-    });
-  } catch (err) {
-    console.error("[sendKoe] delivery record failed, rolling back the koe", err);
-    await deleteRecord({ sessionFetch: ownerFetch, did: koe.ownerDid, collection: NSID.KOE, rkey: koeRkey });
-    await invalidateRecords(koe.ownerDid, NSID.KOE);
+  const written =
+    (pending && (await koeExists(koe.ownerDid, koeRkey))) ||
+    (await writeQuestion({ sessionFetch: ownerFetch, ownerDid: koe.ownerDid, boxUri: koe.boxUri, body: koe.body, rkey: koeRkey })) !== null ||
+    (await koeExists(koe.ownerDid, koeRkey));
+  if (!written) {
+    if (written === false) await store.dropPendingDelivery(koe.ownerDid, koeRkey);
     return null;
   }
-  return { uri: result.uri };
+
+  await store.confirmDelivery(koe.ownerDid, koeRkey);
+  await invalidateRecords(koe.ownerDid, NSID.KOE);
+  return { uri: koeUriOf(koe.ownerDid, koeRkey) };
 }
 
 export async function answerKoe(
@@ -143,7 +171,12 @@ export async function answerKoe(
   if (input.koeUri !== koeUriOf(owner.did, rkey)) return refuse(403, "この声に返信する権限がありません");
 
   const boxPromise = input.crosspost
-    ? getKoeRecord(owner.did, rkey).then((koe) => (koe ? getBoxRecord(owner.did, rkeyOfUri(koe.boxUri)) : null))
+    ? getKoeRecord(owner.did, rkey)
+        .then((koe) => (koe ? getBoxRecord(owner.did, rkeyOfUri(koe.boxUri)) : null))
+        .catch((err) => {
+          console.error("[answerKoe] reading the box for the crosspost failed", err);
+          return null;
+        })
     : null;
   const result = await writeAnswer({ sessionFetch: ownerFetch, ownerDid: owner.did, koeUri: input.koeUri, body: input.body });
   if (!result) return refuse(500, "返信の投稿に失敗しました");
@@ -152,11 +185,12 @@ export async function answerKoe(
   if (!boxPromise) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
 
   const box = await boxPromise;
+  if (!box) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
   const post = await createBskyPost({
     sessionFetch: ownerFetch,
     ownerDid: owner.did,
     text: input.body,
-    pageUrl: box ? appOrigin(env) + koePath(owner.handle, box.slug, rkey) : undefined,
+    pageUrl: appOrigin(env) + koePath(owner.handle, box.slug, rkey),
     ownerName: owner.displayName || owner.handle,
   });
   return { ok: true, value: { uri: result.uri, crossposted: post !== null, crosspostUri: post?.uri ?? null } };

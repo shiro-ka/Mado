@@ -5,6 +5,15 @@ import { getAnswersByOwner, getProfiles, listBoxes } from "$lib/atproto/index.js
 import type { SentItem } from "../../../types/index.js";
 import { koePath, koeUri } from "$lib/urls.js";
 
+const OWNER_WAIT_MS = 4000;
+
+function within<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`timed out after ${ms}ms`)), ms);
+    promise.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 export const load: PageServerLoad = async ({ locals, platform }) => {
   const session = await locals.getSession();
   if (!session) throw redirect(303, "/?next=/sent");
@@ -19,8 +28,13 @@ export const load: PageServerLoad = async ({ locals, platform }) => {
       const [perOwner, profiles] = await Promise.all([
         Promise.all(
           owners.map(async (did) => {
-            const [boxes, answers] = await Promise.all([listBoxes(did), getAnswersByOwner(did)]);
-            return [did, { boxes: new Map(boxes.map((b) => [b.rkey, b])), answers }] as const;
+            try {
+              const [boxes, answers] = await within(Promise.all([listBoxes(did), getAnswersByOwner(did)]), OWNER_WAIT_MS);
+              return [did, { boxes: new Map(boxes.map((b) => [b.rkey, b])), answers }] as const;
+            } catch (err) {
+              console.warn("[/sent] reading an owner's records failed", err);
+              return [did, undefined] as const;
+            }
           }),
         ),
         getProfiles(owners),

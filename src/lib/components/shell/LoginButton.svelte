@@ -57,6 +57,12 @@
   }
 </script>
 
+<svelte:window
+  onpageshow={(e) => {
+    if (e.persisted) loading = null;
+  }}
+/>
+
 {#if look === "button"}
   {#if block}
     <button type="button" data-suisou-button="block" disabled={loading !== null} onclick={() => login("bsky")}>

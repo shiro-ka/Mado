@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { markUnheard } from "$lib/api.js";
+  import LoadFailed from "$lib/components/mado/LoadFailed.svelte";
+  import { failureText, markUnheard } from "$lib/api.js";
   import { Inbox } from "lucide-svelte";
   import { page } from "$app/state";
   import { untrack } from "svelte";
@@ -32,6 +33,16 @@
   const deleted = new SvelteSet<string>();
   const blocked = new SvelteSet<string>();
 
+  $effect.pre(() => {
+    inbox;
+    untrack(() => {
+      handled.clear();
+      sentAnswers.clear();
+      deleted.clear();
+      blocked.clear();
+    });
+  });
+
   function setHandled(rkey: string, kind: Handled) {
     handled.set(rkey, kind);
   }
@@ -50,12 +61,16 @@
     return settled.get(q.rkey) ?? q.handled;
   }
 
+  let undoFailed = $state<{ rkey: string; text: string } | null>(null);
+
   async function undoThrough(rkey: string) {
     undoing = rkey;
+    undoFailed = null;
     try {
       await markUnheard(rkey);
       setHandled(rkey, "unheard");
-    } catch {
+    } catch (err) {
+      undoFailed = { rkey, text: failureText(err, "取り消せませんでした") };
     } finally {
       undoing = null;
     }
@@ -128,6 +143,9 @@
               <span data-suisou-text="fs-14" data-suisou="note">既読にしました</span>
               <Button variant="ghost" loading={undoing === question.rkey} onclick={() => undoThrough(question.rkey)}>取り消す</Button>
             </div>
+            {#if undoFailed?.rkey === question.rkey}
+              <p data-suisou-text="fs-12 end" data-suisou="px-2 error">{undoFailed.text}</p>
+            {/if}
           {:else}
             <QuestionCard
               {question}
@@ -150,4 +168,6 @@
       </div>
     {/key}
   {/if}
+{:catch}
+  <LoadFailed />
 {/await}

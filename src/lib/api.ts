@@ -2,6 +2,12 @@ import { page } from "$app/state";
 import { invalidateAll } from "$app/navigation";
 import { VIEWER_CHANGED, VIEWER_HEADER } from "./viewerHeader.js";
 
+class ServerMessage extends Error {}
+
+export function failureText(err: unknown, fallback: string): string {
+  return err instanceof ServerMessage ? err.message : fallback;
+}
+
 async function call<T = Record<string, unknown>>(url: string, method: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -19,7 +25,7 @@ async function call<T = Record<string, unknown>>(url: string, method: string, bo
   }
   const data = (await res.json().catch(() => ({}))) as T & { message?: string; code?: string };
   if (res.status === 409 && data.code === VIEWER_CHANGED) await invalidateAll();
-  if (!res.ok) throw new Error(data.message ?? "うまくいきませんでした");
+  if (!res.ok) throw data.message ? new ServerMessage(data.message) : new Error("うまくいきませんでした");
   return data;
 }
 
@@ -45,6 +51,10 @@ export function blockSender(senderDid: string) {
 
 export function unblockSender(senderDid: string) {
   return call("/api/blocks/remove", "DELETE", { senderDid });
+}
+
+export function markSentRead(ownerDid: string, koeRkey: string, seenUntil: string) {
+  return call("/api/sent/read", "POST", { ownerDid, koeRkey, seenUntil });
 }
 
 export function sendKoe(boxOwnerDid: string, boxRkey: string, body: string) {

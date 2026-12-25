@@ -7,7 +7,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "wrangler pages dev .svelte-kit/cloudflare",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@sveltejs/adapter-cloudflare": "^7.0.0",
@@ -19,6 +20,7 @@
     "typescript": "^5.5.0",
     "vite": "^6.3.0",
     "vite-plugin-wasm": "^3.6.0",
+    "vitest": "^3.2.7",
     "wrangler": "^4.83.0"
   },
   "dependencies": {
