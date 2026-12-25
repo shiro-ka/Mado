@@ -64,7 +64,7 @@ async function uploadThumb(
 const MAX_MENTIONS = 5;
 const JAPANESE_PUNCTUATION = /[、。，．！？「」『』（）【】〈〉《》…]/;
 
-const LINK = /^(https?:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(:\d+)?(?=$|[^a-z0-9.-])([/?#].*)?/i;
+const LINK = /^(https?:\/\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(:\d+)?(?=$|[^a-z0-9.@-])([/?#].*)?/i;
 
 function trimLink(rich: RichText, facet: AppBskyRichtextFacet.Main): AppBskyRichtextFacet.Main | null {
   const { byteStart, byteEnd } = facet.index;

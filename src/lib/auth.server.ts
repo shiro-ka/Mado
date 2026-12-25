@@ -264,7 +264,7 @@ export async function destroySession(
 ): Promise<boolean> {
   const sessionId = activeSessionId(cookies);
   const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
-  if (sessionId) await store.endSession(sessionId);
+  if (sessionId) await store.endSession(sessionId).catch((err) => console.error("[auth] marking the session as ended failed", err));
   for (const entry of rest) {
     if (await store.getSession(entry.id)) {
       setSessionCookie(cookies, env, entry.id);

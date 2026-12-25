@@ -101,7 +101,7 @@ describe("Bluesky のポストのリンク", () => {
   });
 
   it("ポストが断られるような、読めない URL は付けない", async () => {
-    for (const text of ["https://、のように", "https://… から始まる", "https://. だよ", "http://「a」", "http://-"]) {
+    for (const text of ["https://、のように", "https://… から始まる", "https://. だよ", "http://「a」", "http://-", "taro.name@gmail.com まで", "https://user.name@example.com/"]) {
       expect(await links(text)).toEqual([]);
     }
     const text = "これ https://example.com/a?b=1#c、と https://、 と mado.blueです @friend.bsky.social";
