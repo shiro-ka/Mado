@@ -1,7 +1,9 @@
+import { AppBskyRichtextFacet, RichText } from "@atproto/api";
 import type { SessionFetch } from "../oauth.server.js";
-import { createRecord, xrpc } from "./client.js";
+import { createRecord, resolveHandle, xrpc } from "./client.js";
 import { ogImagePath } from "../urls.js";
 import { CATCHPHRASE } from "../brand.js";
+import { byteLength } from "../text.js";
 
 export async function isFollowing(
   sessionFetch: SessionFetch,
@@ -59,6 +61,39 @@ async function uploadThumb(
   }
 }
 
+const MAX_MENTIONS = 5;
+const JAPANESE_PUNCTUATION = /[、。，．！？「」『』（）【】〈〉《》…]/;
+
+function endBeforePunctuation(rich: RichText, facet: AppBskyRichtextFacet.Main): AppBskyRichtextFacet.Main | null {
+  const { byteStart, byteEnd } = facet.index;
+  const linked = rich.unicodeText.slice(byteStart, byteEnd);
+  const cut = linked.search(JAPANESE_PUNCTUATION);
+  if (cut === -1) return facet;
+  const url = linked.slice(0, cut);
+  if (!url) return null;
+  return {
+    ...facet,
+    index: { byteStart, byteEnd: byteStart + byteLength(url) },
+    features: [{ $type: "app.bsky.richtext.facet#link", uri: url.startsWith("http") ? url : `https://${url}` }],
+  };
+}
+
+export async function linkFacets(text: string): Promise<AppBskyRichtextFacet.Main[]> {
+  const rich = new RichText({ text });
+  rich.detectFacetsWithoutResolution();
+  let mentions = 0;
+  const facets = await Promise.all(
+    (rich.facets ?? []).map(async (facet): Promise<AppBskyRichtextFacet.Main | null> => {
+      const [feature] = facet.features;
+      if (AppBskyRichtextFacet.isLink(feature)) return endBeforePunctuation(rich, facet);
+      if (!AppBskyRichtextFacet.isMention(feature) || ++mentions > MAX_MENTIONS) return null;
+      const did = await resolveHandle(feature.did).catch(() => null);
+      return did ? { ...facet, features: [{ $type: "app.bsky.richtext.facet#mention", did }] } : null;
+    }),
+  );
+  return facets.filter((facet) => facet !== null);
+}
+
 export async function createBskyPost(params: {
   sessionFetch: SessionFetch;
   ownerDid: string;
@@ -68,9 +103,11 @@ export async function createBskyPost(params: {
 }): Promise<{ uri: string; cid: string } | null> {
   const { sessionFetch, ownerDid, text, pageUrl, ownerName } = params;
 
+  const facets = await linkFacets(text);
   const record: Record<string, unknown> = {
     $type: "app.bsky.feed.post",
     text,
+    ...(facets.length ? { facets } : {}),
     createdAt: new Date().toISOString(),
     langs: ["ja"],
   };
