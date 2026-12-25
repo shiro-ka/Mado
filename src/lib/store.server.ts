@@ -193,6 +193,28 @@ export class CloudflareStore {
     }));
   }
 
+  async forgetKeylessDevices(createdBefore: number): Promise<number> {
+    const { results } = await this.env.DB.prepare(
+      `SELECT device_key, did FROM device_sessions
+       WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM oauth_sessions WHERE key = device_key || ':' || did)`
+    )
+      .bind(createdBefore)
+      .all<{ device_key: string; did: string }>();
+    let forgotten = 0;
+    for (const { device_key, did } of results) {
+      const key = this.oauthSessionKey(device_key, did);
+      if ((await this.env.OAUTH_SESSION.get(key)) !== null) continue;
+      const row = await this.env.DB.prepare(
+        `DELETE FROM device_sessions
+         WHERE device_key = ?1 AND NOT EXISTS (SELECT 1 FROM oauth_sessions WHERE key = ?2) RETURNING device_key`
+      )
+        .bind(device_key, key)
+        .first();
+      if (row) forgotten++;
+    }
+    return forgotten;
+  }
+
   async listDeviceKeysForDid(did: string): Promise<string[]> {
     const { results } = await this.env.DB.prepare(
       "SELECT device_key FROM device_sessions WHERE did = ? ORDER BY last_seen DESC"

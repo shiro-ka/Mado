@@ -42,7 +42,12 @@ export const GET: RequestHandler = async ({ request, platform }) => {
 
   const store = new CloudflareStore(env);
   await store.pruneLimits();
-  const allDevices = await store.listDeviceSessions(Math.floor(Date.now() / 1000) - KV_SETTLE_SECONDS);
+  const createdBefore = Math.floor(Date.now() / 1000) - KV_SETTLE_SECONDS;
+  const keyless = await store.forgetKeylessDevices(createdBefore).catch((err) => {
+    console.warn(`[cron/check-sessions] forgetting keyless devices failed: ${describeError(err)}`);
+    return 0;
+  });
+  const allDevices = await store.listDeviceSessions(createdBefore);
   const devices = todaysBatch(allDevices);
 
   let valid = 0;
@@ -76,8 +81,8 @@ export const GET: RequestHandler = async ({ request, platform }) => {
   }
 
   console.log(
-    `[cron/check-sessions] total=${allDevices.length} checked=${devices.length} valid=${valid} revoked=${revoked} revokeHeld=${revokeHeld} errored=${errored} subrequestLimited=${subrequestLimited}`
+    `[cron/check-sessions] keyless=${keyless} total=${allDevices.length} checked=${devices.length} valid=${valid} revoked=${revoked} revokeHeld=${revokeHeld} errored=${errored} subrequestLimited=${subrequestLimited}`
   );
   const status = devices.length > 0 && errored === devices.length ? 503 : 200;
-  return json({ total: allDevices.length, checked: devices.length, valid, revoked, revokeHeld, errored, subrequestLimited }, { status });
+  return json({ keyless, total: allDevices.length, checked: devices.length, valid, revoked, revokeHeld, errored, subrequestLimited }, { status });
 };
