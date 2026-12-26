@@ -18,8 +18,6 @@ interface SessionMeta {
   expiresAt: number;
 }
 
-const ENDED_SESSION_SECONDS = 600;
-
 function nowSec() {
   return Math.floor(Date.now() / 1000);
 }
@@ -127,8 +125,8 @@ export class CloudflareStore {
     await this.env.MADO_SESSION.delete(sessionId);
   }
 
-  async markSessionEnded(sessionId: string): Promise<void> {
-    await this.hitLimit(`ended:${sessionId}`, ENDED_SESSION_SECONDS);
+  async markSessionEnded(sessionId: string, ttlSeconds: number): Promise<void> {
+    await this.hitLimit(`ended:${sessionId}`, ttlSeconds);
   }
 
   async addUser(did: string): Promise<void> {

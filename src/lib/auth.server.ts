@@ -270,26 +270,51 @@ export async function renewSession(
   return session;
 }
 
-export async function signOut(cookies: Cookies, env: App.Platform["env"], store: CloudflareStore): Promise<boolean> {
-  const sessionId = activeSessionId(cookies);
-  const session = sessionId ? await store.getSession(sessionId) : undefined;
-  if (sessionId && session) {
-    await store
-      .markSessionEnded(sessionId)
-      .catch((err) => console.error("[auth] marking the session as ended failed", err));
-    await endDeviceSession(env, store, session.did, session.deviceKey);
-  }
-  return destroySession(cookies, env, store);
+async function endSession(env: App.Platform["env"], store: CloudflareStore, sessionId: string, session: AppSession): Promise<void> {
+  await store
+    .markSessionEnded(sessionId, SESSION_TTL)
+    .catch((err) => console.error("[auth] marking the session as ended failed", err));
+  await endDeviceSession(env, store, session.did, session.deviceKey).catch((err) =>
+    console.error("[auth] deleting the stored login failed", err)
+  );
+  await forgetSession(store, sessionId);
 }
 
-export async function destroySession(
+export async function signOut(
+  cookies: Cookies,
+  env: App.Platform["env"],
+  store: CloudflareStore,
+  shownDid?: string
+): Promise<boolean> {
+  const sessionId = activeSessionId(cookies);
+  const session = sessionId ? await store.getSession(sessionId) : undefined;
+  if (session && shownDid && session.did !== shownDid) {
+    await signOutOther(cookies, env, store, shownDid);
+    return true;
+  }
+  if (sessionId && session) await endSession(env, store, sessionId, session);
+  else if (sessionId) await forgetSession(store, sessionId);
+  return leaveSession(cookies, env, store);
+}
+
+async function signOutOther(cookies: Cookies, env: App.Platform["env"], store: CloudflareStore, did: string): Promise<void> {
+  const entries = readAccounts(cookies);
+  for (const { id } of entries) {
+    const session = await store.getSession(id);
+    if (session?.did !== did) continue;
+    await endSession(env, store, id, session);
+    writeAccounts(cookies, env, entries.filter((e) => e.id !== id));
+    return;
+  }
+}
+
+async function leaveSession(
   cookies: Cookies,
   env: App.Platform["env"],
   store: CloudflareStore
 ): Promise<boolean> {
   const sessionId = activeSessionId(cookies);
   const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
-  if (sessionId) await forgetSession(store, sessionId);
   for (const entry of rest) {
     if (await store.getSession(entry.id)) {
       setSessionCookie(cookies, env, entry.id);

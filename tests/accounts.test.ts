@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Cookies } from "@sveltejs/kit";
 import { createSession, getSessionEntry, signOut } from "$lib/auth.server.js";
 import { CloudflareStore } from "$lib/store.server.js";
 import { d1, kv } from "./fakes.js";
+import { POST as logout } from "../src/routes/api/auth/logout/+server.js";
 
 function jar(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
@@ -30,6 +31,8 @@ async function setup(...dids: string[]) {
   const who = async () => (await getSessionEntry(browser.cookies, env, store))?.session.did;
   return { env, store, browser, signOutUnseen, who };
 }
+
+afterEach(() => void vi.useRealTimers());
 
 const [A, B, C] = ["did:plc:a", "did:plc:b", "did:plc:c"];
 
@@ -96,7 +99,7 @@ describe("ログアウトの返事を受け取らずに離れたとき", () => {
 
   it("鍵を消す前に止まっていたら、次に開いたときに消す", async () => {
     const { store, browser, who } = await setup(B, A);
-    await store.markSessionEnded(browser.all().mado_session);
+    await store.markSessionEnded(browser.all().mado_session, 600);
     expect(await who()).toBe(B);
     await expect.poll(() => store.hasOAuthSession(store.oauthSessionKey(`device-${A}`, A))).toBe(false);
     expect(await store.hasOAuthSession(store.oauthSessionKey(`device-${B}`, B))).toBe(true);
@@ -115,5 +118,56 @@ describe("ログアウトの返事を受け取らずに離れたとき", () => {
       throw new Error("D1");
     };
     expect(await who()).toBeUndefined();
+  });
+
+  it.each([11 * 60, 29 * 24 * 60 * 60])("%s 秒たってから開いても、残りのアカウントに切り替わる", async (later) => {
+    const { env, browser, signOutUnseen, who } = await setup(B, A);
+    const id = browser.all().mado_session;
+    const stale = (await env.MADO_SESSION.get(id))!;
+    await signOutUnseen(A);
+    await env.MADO_SESSION.put(id, stale);
+    vi.useFakeTimers({ now: Date.now() + later * 1000, toFake: ["Date"] });
+    expect(await who()).toBe(B);
+  });
+});
+
+describe("別のタブでアカウントを切り替えたあとのログアウト", () => {
+  async function press(shown: string | undefined, ...dids: string[]) {
+    const all = await setup(...dids);
+    const { env, store, browser, who } = all;
+    const body = new URLSearchParams(shown ? { did: shown } : {});
+    const request = new Request("https://mado.test/api/auth/logout", { method: "POST", body, headers: { origin: "https://mado.test" } });
+    const res = await logout({ request, cookies: browser.cookies, platform: { env }, locals: { store } } as never);
+    const left = [];
+    for (const did of dids) if (await store.hasOAuthSession(store.oauthSessionKey(`device-${did}`, did))) left.push(did);
+    return { ...all, left, now: await who(), to: res.headers.get("location"), accounts: browser.all().mado_accounts?.split(".").length ?? 0 };
+  }
+
+  it("画面に出ているほうがログアウトし、今のアカウントは残る", async () => {
+    expect(await press(A, C, A, B)).toMatchObject({ left: [C, B], now: B, accounts: 2, to: "https://mado.test/receive" });
+  });
+
+  it("画面に出ているほうがもう抜けていれば、何もしない", async () => {
+    expect(await press(A, C, B)).toMatchObject({ left: [C, B], now: B, accounts: 2, to: "https://mado.test/receive" });
+  });
+
+  it("同じアカウントなら、今までどおりログアウトして残りに切り替わる", async () => {
+    expect(await press(B, A, B)).toMatchObject({ left: [A], now: A, accounts: 1, to: "https://mado.test/receive" });
+    expect(await press(A, A)).toMatchObject({ left: [], now: undefined, accounts: 0, to: "https://mado.test/" });
+  });
+
+  it("開いたままの古い画面は DID を送らないので、今のアカウントがログアウトする", async () => {
+    expect(await press(undefined, A, B)).toMatchObject({ left: [A], now: A });
+  });
+
+  it("画面に出ているほうを終わらせる途中で失敗しても、今のアカウントは残る", async () => {
+    const { env, store, browser, who } = await setup(A, B);
+    store.forgetDevice = async () => {
+      throw new Error("D1");
+    };
+    const request = new Request("https://mado.test/api/auth/logout", { method: "POST", body: new URLSearchParams({ did: A }) });
+    await logout({ request, cookies: browser.cookies, platform: { env }, locals: { store } } as never);
+    expect(await who()).toBe(B);
+    expect(browser.all().mado_accounts.split(".")).toHaveLength(1);
   });
 });

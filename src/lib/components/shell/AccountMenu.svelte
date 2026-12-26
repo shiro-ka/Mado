@@ -58,6 +58,7 @@
   {/if}
 
   <form action="/api/auth/logout" method="POST">
+    <input type="hidden" name="did" value={session.did} />
     <button type="submit" data-suisou-button="block">
       <LogOut />
       ログアウト

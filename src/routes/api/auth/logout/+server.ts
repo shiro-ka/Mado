@@ -1,7 +1,8 @@
 import type { RequestEvent, RequestHandler } from "./$types";
-import { destroySession, signOut } from "$lib/auth.server.js";
+import { signOut } from "$lib/auth.server.js";
 import { appOrigin } from "$lib/api.server.js";
 import { finishAfterDisconnect } from "$lib/requestScope.server.js";
+import { didSchema } from "$lib/validation.js";
 
 export const POST: RequestHandler = (event) => finishAfterDisconnect(logout(event));
 
@@ -15,15 +16,13 @@ async function logout({ request, cookies, platform, locals }: RequestEvent): Pro
     return new Response(null, { status: 403 });
   }
 
+  const form = await request.formData().catch(() => null);
+  const shown = didSchema.safeParse(form?.get("did"));
   let switched = false;
   try {
-    switched = await signOut(cookies, env, store);
+    switched = await signOut(cookies, env, store, shown.success ? shown.data : undefined);
   } catch (err) {
     console.error("[/api/auth/logout]", err);
-    try {
-      switched = await destroySession(cookies, env, store);
-    } catch {
-    }
   }
 
   return new Response(null, { status: 303, headers: { Location: switched ? `${appUrl}/receive` : `${appUrl}/` } });
