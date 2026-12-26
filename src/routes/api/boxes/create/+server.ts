@@ -20,7 +20,6 @@ export const POST: RequestHandler = (event) =>
     if (!data) return jsonError(400, "入力内容を確認してください");
 
     const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
-    if (!sessionFetch) return jsonError(401, "再ログインが必要です");
 
     if (data.slug && (await isSlugTaken(session.did, data.slug))) {
       return jsonError(409, "そのURLは既に使われています。別のURLにしてください。");

@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ platform, locals }) => {
   if (official && !official.did) {
     following = null;
   } else if (official?.did) {
-    const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
+    const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey).catch(() => null);
     following = sessionFetch ? await isFollowing(sessionFetch, official.did) : null;
   }
 

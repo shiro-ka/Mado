@@ -22,7 +22,6 @@ export const PATCH: RequestHandler = (event) =>
       restoreOAuthSession(env, store, session.did, session.deviceKey),
       getBoxRecord(session.did, event.params.rkey),
     ]);
-    if (!sessionFetch) return jsonError(401, "再ログインが必要です");
     if (!box) return jsonError(404, "窓が見つかりません");
 
     if (data.slug && data.slug !== box.slug && (await isSlugTaken(session.did, data.slug, event.params.rkey))) {
@@ -47,7 +46,6 @@ export const PATCH: RequestHandler = (event) =>
 export const DELETE: RequestHandler = (event) =>
   withSession(event, async ({ env, store, session }) => {
     const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
-    if (!sessionFetch) return jsonError(401, "再ログインが必要です");
 
     const deleted = await deleteBoxWithContents({ sessionFetch, did: session.did, boxRkey: event.params.rkey });
     if (!deleted) return jsonError(500, "削除に失敗しました");

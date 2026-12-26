@@ -18,7 +18,6 @@ export const POST: RequestHandler = (event) =>
     if (!data) return jsonError(400, "入力内容を確認してください");
 
     const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
-    if (!sessionFetch) return jsonError(401, "再ログインが必要です");
 
     const answered = await answerKoe(env, store, session, sessionFetch, data);
     return answered.ok ? json(answered.value) : jsonError(answered.status, answered.message);

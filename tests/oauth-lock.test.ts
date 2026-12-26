@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JoseKey } from "@atproto/jwk-jose";
 import { CloudflareStore } from "$lib/store.server.js";
-import { restoreOAuthSession } from "$lib/oauth.server.js";
+import { restoreAnyOAuthSession, restoreOAuthSession } from "$lib/oauth.server.js";
 import { d1, kv } from "./fakes.js";
 
 const DID = "did:plc:lockedlockedlockedlocked";
@@ -13,7 +13,7 @@ const PDS = "https://pds.test";
 
 let accepted: string;
 let refreshed: string[];
-let refreshing: () => void | Promise<void>;
+let refreshing: () => void | Response | Promise<void | Response>;
 
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
@@ -42,7 +42,8 @@ beforeEach(() => {
     if (url.pathname === "/token") {
       const token = String(new URLSearchParams(await request.text()).get("refresh_token"));
       refreshed.push(token);
-      await refreshing();
+      const refused = await refreshing();
+      if (refused instanceof Response) return refused;
       const n = Number(token.slice(1)) + 1;
       accepted = `a${n}`;
       return json({ access_token: accepted, refresh_token: `r${n}`, token_type: "DPoP", scope: "atproto", sub: DID, expires_in: 3600 });
@@ -69,7 +70,7 @@ async function setup(expiresInSeconds: number) {
     const session = await restoreOAuthSession(env, store, DID, DEVICE);
     return session ? (await session("/xrpc/x", { method: "POST", body: "{}" })).status : null;
   };
-  return { store, open };
+  return { env, store, open };
 }
 
 describe("鍵のロック", () => {
@@ -97,5 +98,39 @@ describe("鍵のロック", () => {
     expect(await open()).toBe(200);
     expect(refreshed).toEqual(["r1"]);
     expect((await store.getOAuthSession(KEY)).tokenSet.refresh_token).toBe("r2");
+  }, 20_000);
+});
+
+describe("鍵を使えなかったとき", () => {
+  const refusals: [string, () => Response, number][] = [
+    ["認可サーバーが 500 を返した", () => json({ error: "server_error" }, 500), 503],
+    ["認可サーバーに届かなかった", () => { throw new TypeError("fetch failed"); }, 503],
+    ["鍵が取り消されていた", () => json({ error: "invalid_grant" }, 400), 401],
+  ];
+
+  it.each(refusals)("%s", async (_, answer, status) => {
+    const { env, store } = await setup(-60);
+    refreshing = answer;
+    await expect(restoreOAuthSession(env, store, DID, DEVICE)).rejects.toMatchObject({ status });
+    expect(await store.hasOAuthSession(KEY)).toBe(status === 503);
+  });
+
+  it("ロックが空かなければ、鍵を残して 503", async () => {
+    const { env, store } = await setup(-60);
+    await store.acquireLock(LOCK, "someone", 60);
+    await expect(restoreOAuthSession(env, store, DID, DEVICE)).rejects.toMatchObject({ status: 503 });
+    expect(await store.hasOAuthSession(KEY)).toBe(true);
+  }, 20_000);
+
+  it("どの端末の鍵でもよいときは、使える端末を探し、無ければ理由を分ける", async () => {
+    const { env, store } = await setup(3600);
+    expect(await restoreAnyOAuthSession(env, store, DID)).toBe("signed-out");
+    await store.addDeviceSession("dead", DID);
+    expect(await restoreAnyOAuthSession(env, store, DID)).toBe("signed-out");
+    await store.addDeviceSession(DEVICE, DID);
+    expect(await restoreAnyOAuthSession(env, store, DID)).toBeTypeOf("function");
+    await store.acquireLock(LOCK, "someone", 60);
+    env.OAUTH_PRIVATE_KEYS = "[]";
+    expect(await restoreAnyOAuthSession(env, store, DID)).toBe("unavailable");
   }, 20_000);
 });

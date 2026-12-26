@@ -110,19 +110,24 @@ export async function handleSendKoe(
   }
 
   const ownerFetch = await ownerSessionPromise;
-  const delivering = ownerFetch
-    ? deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body }).catch((err) => {
-        console.error("[koe] delivering the new koe failed", err);
-        return null;
-      })
-    : Promise.resolve(null);
+  if (typeof ownerFetch !== "function") {
+    await release();
+    return refuse(
+      503,
+      ownerFetch === "signed-out"
+        ? "この窓はいま、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。"
+        : "声を届けられませんでした。時間をおいてもう一度お試しください",
+    );
+  }
+  const delivering = deliverKoe(store, ownerFetch, { ownerDid, boxUri: box.uri, boxRkey, senderDid, body }).catch((err) => {
+    console.error("[koe] delivering the new koe failed", err);
+    return null;
+  });
   ctx.waitUntil(delivering);
   const delivered = await delivering;
   if (!delivered) {
     await release();
-    return ownerFetch
-      ? refuse(500, "声の送信に失敗しました")
-      : refuse(503, "この窓はいま、声を受け取れません。オーナーがMadoにログインし直すまでお待ちください。");
+    return refuse(500, "声の送信に失敗しました");
   }
 
   ctx.waitUntil(notifyNewKoe(env, store, { ownerDid, boxTitle: box.title, body }));

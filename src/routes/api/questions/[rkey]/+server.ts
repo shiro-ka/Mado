@@ -11,7 +11,6 @@ export const DELETE: RequestHandler = (event) =>
     if (!rkey.success) return jsonError(400, "入力内容を確認してください");
 
     const sessionFetch = await restoreOAuthSession(env, store, session.did, session.deviceKey);
-    if (!sessionFetch) return jsonError(401, "再ログインが必要です");
 
     const ok = await deleteKoeWithAnswers({ sessionFetch, did: session.did, koeRkey: rkey.data });
     if (!ok) return jsonError(500, "削除に失敗しました");

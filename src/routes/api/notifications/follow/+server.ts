@@ -12,7 +12,6 @@ export const POST: RequestHandler = (event) =>
       restoreOAuthSession(env, store, session.did, session.deviceKey),
     ]);
     if (!official) return jsonError(503, "通知は現在利用できません");
-    if (!sessionFetch) return jsonError(401, "再ログインが必要です");
 
     const following = await isFollowing(sessionFetch, official.did);
     if (following) return json({ following: true });

@@ -1,3 +1,4 @@
+import { error } from "@sveltejs/kit";
 import { OAuthClient, AtprotoDohHandleResolver, OAuthResponseError, TokenRefreshError, TokenRevokedError } from "@atproto/oauth-client-node";
 import type { AuthorizationServerMetadataCache, DpopNonceCache, ProtectedResourceMetadataCache } from "@atproto/oauth-client-node";
 import { JoseKey } from "@atproto/jwk-jose";
@@ -273,36 +274,50 @@ export async function createOAuthClient(
   }));
 }
 
+type Unusable = "signed-out" | "unavailable";
+
+async function openSession(
+  env: App.Platform["env"],
+  store: CloudflareStore,
+  did: string,
+  deviceKey: string
+): Promise<SessionFetch | Unusable> {
+  try {
+    const client = await createOAuthClient(env, store, deviceKey);
+    const session = await client.restore(did);
+    return session.fetchHandler.bind(session) as SessionFetch;
+  } catch (err) {
+    const stored = await store.hasOAuthSession(store.oauthSessionKey(deviceKey, did)).catch(() => true);
+    if (!stored) return "signed-out";
+    console.warn(`[oauth] opening a session failed: ${describeError(err)}`);
+    return "unavailable";
+  }
+}
+
 export async function restoreOAuthSession(
   env: App.Platform["env"],
   store: CloudflareStore,
   did: string,
   deviceKey: string
-): Promise<SessionFetch | null> {
-  try {
-    const client = await createOAuthClient(env, store, deviceKey);
-    const session = await client.restore(did);
-    return session.fetchHandler.bind(session) as SessionFetch;
-  } catch {
-    return null;
-  }
+): Promise<SessionFetch> {
+  const session = await openSession(env, store, did, deviceKey);
+  if (session === "signed-out") error(401, "再ログインが必要です");
+  if (session === "unavailable") error(503, "ログインの状態を確かめられませんでした。時間をおいてもう一度お試しください");
+  return session;
 }
 
 export async function restoreAnyOAuthSession(
   env: App.Platform["env"],
   store: CloudflareStore,
   did: string
-): Promise<SessionFetch | null> {
-  const deviceKeys = await store.listDeviceKeysForDid(did);
-  for (const deviceKey of deviceKeys) {
-    try {
-      const client = await createOAuthClient(env, store, deviceKey);
-      const session = await client.restore(did);
-      return session.fetchHandler.bind(session) as SessionFetch;
-    } catch {
-    }
+): Promise<SessionFetch | Unusable> {
+  let result: Unusable = "signed-out";
+  for (const deviceKey of await store.listDeviceKeysForDid(did)) {
+    const session = await openSession(env, store, did, deviceKey);
+    if (typeof session === "function") return session;
+    if (session === "unavailable") result = session;
   }
-  return null;
+  return result;
 }
 
 export type OAuthSessionCheck =
