@@ -77,7 +77,7 @@
               <span data-suisou-text="fs-12 clamp-1" data-suisou="note" class="handle">@{question.senderHandle}</span>
             {/if}
           {:else}
-            <span data-suisou-text="fs-14" data-suisou="note">声の送り主が分かりません</span>
+            <span data-suisou-text="fs-14 clamp-1" data-suisou="note">声の送り主が分かりません</span>
           {/if}
         </span>
         <span data-suisou-layout="row gap-1">
