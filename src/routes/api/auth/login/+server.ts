@@ -1,6 +1,7 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
 import { z } from "zod";
+import { OAuthResolverError } from "@atproto/oauth-client-node";
 import { createOAuthClient, OAUTH_SCOPE, LEGACY_OAUTH_SCOPE } from "$lib/oauth.server.js";
 import { startLogin } from "$lib/loginNonce.server.js";
 import { jsonError, readJson } from "$lib/api.server.js";
@@ -49,13 +50,10 @@ export const POST: RequestHandler = async ({ request, cookies, platform, locals 
     return json({ redirectUrl: url.toString() });
   } catch (err) {
     console.error("[/api/auth/login]", err);
-    const msg = err instanceof Error ? err.message : "";
-    if (
-      msg.includes("NXDOMAIN") ||
-      msg.includes("resolve") ||
-      msg.includes("not found")
-    ) {
-      return jsonError(404, "ハンドルが見つかりませんでした。正しいハンドルか確認してください。");
+    if (err instanceof OAuthResolverError) {
+      return (err.cause as Error | undefined)?.name === "IdentityResolverError"
+        ? jsonError(404, "ハンドルが見つかりませんでした。正しいハンドルか確認してください。")
+        : jsonError(503, "ログイン先につながりませんでした。時間をおいてもう一度お試しください");
     }
     return jsonError(500, "サーバーでエラーが起きました");
   }
