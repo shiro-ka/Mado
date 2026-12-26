@@ -204,13 +204,13 @@ export async function answerKoe(
 
   if (!boxPromise) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
 
-  const box = await boxPromise;
+  const [box, profile] = await Promise.all([boxPromise, getProfile(owner.did).catch(() => null)]);
   if (!box) return { ok: true, value: { uri: result.uri, crossposted: false, crosspostUri: null } };
   const post = await createBskyPost({
     sessionFetch: ownerFetch,
     ownerDid: owner.did,
     text: input.body,
-    pageUrl: appOrigin(env) + koePath(owner.handle, box.slug, rkey),
+    pageUrl: appOrigin(env) + koePath(profile?.handle ?? owner.handle, box.slug, rkey),
     ownerName: owner.displayName || owner.handle,
   });
   return { ok: true, value: { uri: result.uri, crossposted: post !== null, crosspostUri: post?.uri ?? null } };

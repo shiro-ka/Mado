@@ -10,6 +10,7 @@ const KOE = `at://${OWNER}/blue.mado.koe/k1`;
 
 let written: { collection: string; record: { body: string } }[] = [];
 let down = false;
+let profile: string | null = null;
 const pds = async (_path: string, init?: RequestInit) => {
   if (down) return new Response("{}", { status: 500 });
   const body = JSON.parse(String(init?.body));
@@ -20,12 +21,20 @@ const pds = async (_path: string, init?: RequestInit) => {
 function setup() {
   const env = { DB: d1(), OAUTH_SESSION: kv(), OAUTH_STATE: kv(), MADO_SESSION: kv(), APP_URL: "https://mado.test" } as unknown as App.Platform["env"];
   const store = new CloudflareStore(env);
-  return (body: string, koeUri = KOE) => answerKoe(env, store, { did: OWNER, handle: "owner.test", deviceKey: "d" }, pds, { koeUri, body, crosspost: false });
+  return (body: string, koeUri = KOE, crosspost = false) => answerKoe(env, store, { did: OWNER, handle: "owner.test", deviceKey: "d" }, pds, { koeUri, body, crosspost });
 }
 
 beforeAll(() =>
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname.endsWith("getProfile") && profile) return new Response(JSON.stringify({ did: OWNER, handle: profile }), { headers: { "content-type": "application/json" } });
+    if (url.host === "plc.directory") return new Response(JSON.stringify({ service: [{ id: "#atproto_pds", serviceEndpoint: "https://pds.test" }] }));
+    if (url.pathname.endsWith("getRecord")) {
+      const name = `${url.searchParams.get("collection")}/${url.searchParams.get("rkey")}`;
+      const at = "2026-12-26T00:00:00.000Z";
+      const value = name === "blue.mado.box/b1" ? { slug: "main", title: "窓", isOpen: true, createdAt: at } : { box: `at://${OWNER}/blue.mado.box/b1`, body: "声", createdAt: at };
+      return new Response(JSON.stringify({ uri: `at://${OWNER}/${name}`, cid: "bafyreib2rxk3rybk3aobmv5cjuql3bm2twh4jo5uxgf5kpqcsgz7soitae", value }), { headers: { "content-type": "application/json" } });
+    }
     const known = url.searchParams.get("handle") === "friend.bsky.social";
     return new Response(JSON.stringify(known ? { did: "did:plc:friend" } : { error: "InvalidRequest", message: "Unable to resolve handle" }), {
       status: known ? 200 : 400,
@@ -37,6 +46,7 @@ afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
   written = [];
   down = false;
+  profile = null;
 });
 
 describe("返信の送り直し", () => {
@@ -69,6 +79,21 @@ describe("返信の送り直し", () => {
     expect(await answer("ありがとう")).toMatchObject({ ok: false, status: 500 });
     down = false;
     expect(await answer("ありがとう")).toMatchObject({ ok: true });
+  });
+});
+
+describe("Bluesky にもポストするとき", () => {
+  const link = () => (written.find((w) => w.collection === "app.bsky.feed.post")?.record as unknown as { embed: { external: { uri: string } } })?.embed.external.uri;
+
+  it("変えたばかりのハンドルでも、開けるリンクを載せる", async () => {
+    profile = "renamed.test";
+    expect(await setup()("ありがとう", KOE, true)).toMatchObject({ ok: true, value: { crossposted: true } });
+    expect(link()).toBe("https://mado.test/@renamed.test/main/k1");
+  });
+
+  it("ハンドルを確かめられなければ、ログインしたときのもので載せる", async () => {
+    expect(await setup()("ありがとう", KOE, true)).toMatchObject({ ok: true, value: { crossposted: true } });
+    expect(link()).toBe("https://mado.test/@owner.test/main/k1");
   });
 });
 
