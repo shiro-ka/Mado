@@ -58,4 +58,19 @@ describe("OAuth のセッションの保存先", () => {
     expect(await store.updateOAuthSession(KEY, next)).toBe(false);
     expect(await store.hasOAuthSession(KEY)).toBe(false);
   });
+
+  it("KV から移すとき、先に移って更新された鍵を、古い鍵で上書きしない", async () => {
+    const { env, store } = setup();
+    await env.OAUTH_SESSION.put(KEY, JSON.stringify(VALUE));
+    const next = { tokenSet: { ...VALUE.tokenSet, refresh_token: "r2" } };
+    const get = env.OAUTH_SESSION.get.bind(env.OAUTH_SESSION);
+    env.OAUTH_SESSION.get = (async (key: string, type: "json") => {
+      const old = await get(key, type);
+      await store.setOAuthSession(key, next);
+      return old;
+    }) as never;
+    expect(await store.getOAuthSession(KEY)).toEqual(next);
+    env.OAUTH_SESSION.get = get as never;
+    expect(await store.getOAuthSession(KEY)).toEqual(next);
+  });
 });

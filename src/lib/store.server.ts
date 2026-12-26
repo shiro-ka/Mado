@@ -46,9 +46,14 @@ export class CloudflareStore {
     if (row) return JSON.parse(row.value);
     const legacy = await this.env.OAUTH_SESSION.get(key, "json");
     if (legacy == null) return undefined;
-    await this.setOAuthSession(key, legacy);
+    const moved = await this.env.DB.prepare(
+      `INSERT INTO oauth_sessions (key, value, updated_at) VALUES (?1, ?2, ?3)
+       ON CONFLICT (key) DO UPDATE SET value = value RETURNING value`
+    )
+      .bind(key, JSON.stringify(legacy), nowSec())
+      .first<{ value: string }>();
     await this.env.OAUTH_SESSION.delete(key);
-    return legacy;
+    return moved ? JSON.parse(moved.value) : legacy;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
