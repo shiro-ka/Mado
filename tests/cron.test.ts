@@ -76,3 +76,16 @@ it("窓が受け取れるのは、鍵のある端末があるときだけ", asyn
   await store.delOAuthSession(`dev0:${did(0)}`);
   expect(await store.canReceive(did(0))).toBe(true);
 });
+
+it("cron の呼び出しが失敗したら、失敗として終わる", async () => {
+  const path = "../cron-worker/src/index.ts";
+  const { default: worker } = (await import(path)) as { default: { scheduled(...args: unknown[]): Promise<void> } };
+  const run = (status: number) => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status }));
+    return worker.scheduled({}, { CRON_SECRET: "s", APP_URL: "https://mado.test" }, {});
+  };
+  await expect(run(200)).resolves.toBeUndefined();
+  await expect(run(401)).rejects.toThrow("401");
+  await expect(run(503)).rejects.toThrow("503");
+  vi.unstubAllGlobals();
+});

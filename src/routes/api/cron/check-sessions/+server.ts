@@ -6,7 +6,6 @@ import { jsonError } from "$lib/api.server.js";
 
 const KV_SETTLE_SECONDS = 5 * 60;
 const DEVICES_PER_RUN = 4;
-const MAX_REVOKED_PER_RUN = 2;
 
 function todaysBatch<T>(devices: T[]): T[] {
   if (devices.length <= DEVICES_PER_RUN) return devices;
@@ -52,7 +51,6 @@ export const GET: RequestHandler = async ({ request, platform }) => {
 
   let valid = 0;
   let revoked = 0;
-  let revokeHeld = 0;
   let errored = 0;
   let subrequestLimited = 0;
   for (const { deviceKey, did } of devices) {
@@ -61,10 +59,6 @@ export const GET: RequestHandler = async ({ request, platform }) => {
       if (check.status === "valid") {
         valid++;
       } else if (check.status === "revoked") {
-        if (revoked >= MAX_REVOKED_PER_RUN) {
-          revokeHeld++;
-          continue;
-        }
         await store.forgetDevice(deviceKey, did);
         revoked++;
         console.warn(`[cron/check-sessions] revoked: ${check.reason}`);
@@ -81,8 +75,8 @@ export const GET: RequestHandler = async ({ request, platform }) => {
   }
 
   console.log(
-    `[cron/check-sessions] keyless=${keyless} total=${allDevices.length} checked=${devices.length} valid=${valid} revoked=${revoked} revokeHeld=${revokeHeld} errored=${errored} subrequestLimited=${subrequestLimited}`
+    `[cron/check-sessions] keyless=${keyless} total=${allDevices.length} checked=${devices.length} valid=${valid} revoked=${revoked} errored=${errored} subrequestLimited=${subrequestLimited}`
   );
   const status = devices.length > 0 && errored === devices.length ? 503 : 200;
-  return json({ keyless, total: allDevices.length, checked: devices.length, valid, revoked, revokeHeld, errored, subrequestLimited }, { status });
+  return json({ keyless, total: allDevices.length, checked: devices.length, valid, revoked, errored, subrequestLimited }, { status });
 };

@@ -10,5 +10,6 @@ export default {
       headers: { Authorization: `Bearer ${env.CRON_SECRET}` },
     });
     console.log("[mado-cron] check-sessions:", res.status);
+    if (!res.ok) throw new Error(`check-sessions answered ${res.status}`);
   },
 };
