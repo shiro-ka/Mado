@@ -228,12 +228,17 @@ export class CloudflareStore {
   }
 
   async canReceive(did: string): Promise<boolean> {
-    const row = await this.env.DB.prepare(
-      "SELECT 1 FROM device_sessions WHERE did = ? LIMIT 1"
+    const { results } = await this.env.DB.prepare(
+      `SELECT device_key, EXISTS (SELECT 1 FROM oauth_sessions WHERE key = device_key || ':' || did) AS has_key
+       FROM device_sessions WHERE did = ?`
     )
       .bind(did)
-      .first();
-    return row !== null;
+      .all<{ device_key: string; has_key: number }>();
+    if (results.some((r: { has_key: number }) => r.has_key)) return true;
+    const legacy = await Promise.all(
+      results.map((r: { device_key: string }) => this.env.OAUTH_SESSION.get(this.oauthSessionKey(r.device_key, did)).catch(() => "unreadable"))
+    );
+    return legacy.some((value: string | null) => value !== null);
   }
 
   async addBlock(ownerDid: string, targetDid: string): Promise<void> {
