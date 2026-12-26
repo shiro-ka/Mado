@@ -304,15 +304,6 @@ export class CloudflareStore {
       .run();
   }
 
-  async recordDelivery(d: { ownerDid: string; koeRkey: string; boxRkey: string; senderDid: string; body: string }): Promise<void> {
-    await this.env.DB.prepare(
-      `INSERT INTO deliveries (owner_did, koe_rkey, box_rkey, sender_did, sent_at, body) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (owner_did, koe_rkey) DO UPDATE SET box_rkey = excluded.box_rkey, sender_did = excluded.sender_did, sent_at = excluded.sent_at, body = excluded.body`
-    )
-      .bind(d.ownerDid, d.koeRkey, d.boxRkey, d.senderDid, nowSec(), d.body)
-      .run();
-  }
-
   async deleteDeliveries(ownerDid: string, koeRkeys: string[], boxRkey?: string): Promise<void> {
     const db = this.env.DB;
     const chunks = Array.from({ length: Math.ceil(koeRkeys.length / 90) }, (_, i) => koeRkeys.slice(i * 90, i * 90 + 90));

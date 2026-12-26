@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
     const copy = await store.getSentCopy(ownerDid, params.rkey, session.did);
     if (copy?.boxRkey) {
       box = await boxOf(copy.boxRkey);
-      if (box) question = { uri: koeUri, cid: "", rkey: params.rkey, boxUri: box.uri, body: copy.body, createdAt: copy.sentAt };
+      if (box) question = { uri: koeUri, rkey: params.rkey, boxUri: box.uri, body: copy.body, createdAt: copy.sentAt };
     }
   }
 

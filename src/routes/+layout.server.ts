@@ -8,12 +8,10 @@ function viewerOf({ did, handle, displayName, avatar }: AppSession): Viewer {
 }
 
 export const load: LayoutServerLoad = async ({ cookies, platform, locals }) => {
-  const env = platform?.env;
-  if (!env) return { session: null, accounts: [], officialHandle: null };
-
+  const { env, ctx } = platform!;
   const store = locals.store;
   const entry = await locals.getSessionEntry();
-  const current = entry ? { ...entry, session: finishReplacedSessions(cookies, env, store, entry, platform?.ctx) } : null;
+  const current = entry ? { ...entry, session: finishReplacedSessions(cookies, env, store, entry, ctx) } : null;
   const session = current ? await renewSession(cookies, env, store, current) : null;
   return {
     session: session ? viewerOf(session) : null,

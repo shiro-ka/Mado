@@ -7,7 +7,6 @@
     label?: string;
     error?: string;
     helper?: string;
-    showCount?: boolean;
     maxGraphemes?: number;
   }
 
@@ -15,7 +14,6 @@
     label,
     error,
     helper,
-    showCount = false,
     id,
     maxGraphemes,
     value = $bindable(""),
@@ -31,16 +29,16 @@
 </script>
 
 <div data-suisou-layout="stack">
-  {#if label || showCount || maxGraphemes}
+  {#if label || maxGraphemes}
     <div data-suisou-layout="row between">
       {#if label}
         <label for={inputId} data-suisou-text="fs-14 fw-500">{label}</label>
       {:else}
         <span></span>
       {/if}
-      {#if showCount || maxGraphemes}
+      {#if maxGraphemes}
         <span data-suisou-text="fs-12" data-suisou={isOverLimit ? "error" : isNearLimit ? "warning" : "note"}>
-          {charCount}{maxGraphemes ? `/${maxGraphemes}` : ""}
+          {charCount}/{maxGraphemes}
         </span>
       {/if}
     </div>

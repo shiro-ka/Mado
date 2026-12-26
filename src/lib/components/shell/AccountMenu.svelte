@@ -20,8 +20,8 @@
 {#snippet who(a: { handle: string; displayName?: string; avatar?: string })}
   <Avatar src={a.avatar} handle={a.handle} />
   <span data-suisou-layout="grow stack gap-0" class="who">
-    <span data-suisou-text="fs-14 fw-500 clamp-1" class="ellipsis">{a.displayName ?? a.handle}</span>
-    <span data-suisou-text="fs-12 clamp-1" data-suisou="note" class="ellipsis">@{a.handle}</span>
+    <span data-suisou-text="fs-14 fw-500 clamp-1">{a.displayName ?? a.handle}</span>
+    <span data-suisou-text="fs-12 clamp-1" data-suisou="note">@{a.handle}</span>
   </span>
 {/snippet}
 

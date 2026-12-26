@@ -77,7 +77,6 @@
       {label}
       bind:value={body}
       maxGraphemes={POST_MAX_GRAPHEMES}
-      showCount={true}
       {rows}
       {helper}
       disabled={formState === "submitting"}

@@ -1,6 +1,5 @@
 export interface QuestionBox {
   uri: string;
-  cid: string;
   rkey: string;
   slug: string;
   title: string;
@@ -8,12 +7,10 @@ export interface QuestionBox {
   isOpen: boolean;
   createdAt: string;
   ownerDid: string;
-  ownerHandle?: string;
 }
 
 export interface Question {
   uri: string;
-  cid: string;
   rkey: string;
   boxUri: string;
   body: string;
@@ -30,7 +27,6 @@ export type ReceivedQuestion = Question & {
 
 export interface Answer {
   uri: string;
-  cid: string;
   rkey: string;
   body: string;
   createdAt: string;

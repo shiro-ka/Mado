@@ -1,3 +1,4 @@
+import type { CloudflareStore } from "$lib/store.server.js";
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 
@@ -34,4 +35,9 @@ export function kv() {
     put: async (key: string, value: string, options?: { metadata?: unknown }) => void map.set(key, { value, metadata: options?.metadata }),
     delete: async (key: string) => void map.delete(key),
   };
+}
+
+export async function deliver(store: CloudflareStore, koe: Parameters<CloudflareStore["recordPendingDelivery"]>[0]) {
+  await store.recordPendingDelivery(koe);
+  await store.confirmDelivery(koe.ownerDid, koe.koeRkey);
 }

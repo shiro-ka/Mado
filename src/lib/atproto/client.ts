@@ -240,23 +240,3 @@ export async function createRecord(
     body: { repo: did, collection, record, ...(rkey ? { rkey } : {}) },
   });
 }
-
-export async function deleteRecord(params: {
-  sessionFetch: SessionFetch;
-  did: string;
-  collection: string;
-  rkey: string;
-}): Promise<boolean> {
-  const { sessionFetch, did, collection, rkey } = params;
-  try {
-    await xrpc({
-      sessionFetch,
-      method: "POST",
-      lexicon: "com.atproto.repo.deleteRecord",
-      body: { repo: did, collection, rkey },
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}

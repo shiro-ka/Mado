@@ -1,8 +1,6 @@
 <script lang="ts" module>
   import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
-  type WithElementRef<T, E extends HTMLElement = HTMLElement> = T & { ref?: E | null };
-
   export type ButtonVariant = "default" | "outline" | "ghost" | "destructive";
 
   const VARIANT_MAP: Record<ButtonVariant, [string, string]> = {
@@ -12,8 +10,8 @@
     destructive: ["outline", "error"],
   };
 
-  export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
-    WithElementRef<HTMLAnchorAttributes> & {
+  export type ButtonProps = HTMLButtonAttributes &
+    HTMLAnchorAttributes & {
       variant?: ButtonVariant;
       icon?: boolean;
       block?: boolean;
@@ -25,11 +23,9 @@
 
 <script lang="ts">
   let {
-    class: className,
     variant = "default",
     icon = false,
     block = false,
-    ref = $bindable(null),
     href = undefined,
     type = "button",
     disabled,
@@ -47,10 +43,8 @@
 
 {#if href}
   <a
-    bind:this={ref}
     data-suisou-button={suisou}
     data-suisou={tone}
-    class={className}
     href={isDisabled ? undefined : href}
     aria-disabled={isDisabled}
     role={isDisabled ? "link" : undefined}
@@ -69,10 +63,8 @@
   </a>
 {:else}
   <button
-    bind:this={ref}
     data-suisou-button={suisou}
     data-suisou={tone}
-    class={className}
     {type}
     disabled={isDisabled}
     {...restProps}

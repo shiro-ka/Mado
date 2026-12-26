@@ -50,13 +50,12 @@ function refOf(value: unknown, key: "box" | "koe"): string {
   return typeof ref === "string" ? ref : "";
 }
 
-function toBox(value: unknown, uri: string, cid: string | undefined, did: string): QuestionBox | null {
+function toBox(value: unknown, uri: string, did: string): QuestionBox | null {
   const parsed = boxRecordSchema.safeParse(value);
   if (!parsed.success) return null;
   const record = parsed.data;
   return {
     uri,
-    cid: cid ?? "",
     rkey: rkeyOfUri(uri),
     slug: record.slug,
     title: record.title,
@@ -67,13 +66,12 @@ function toBox(value: unknown, uri: string, cid: string | undefined, did: string
   };
 }
 
-function toKoe(value: unknown, uri: string, cid: string | undefined): Question | null {
+function toKoe(value: unknown, uri: string): Question | null {
   const parsed = koeRecordSchema.safeParse(value);
   if (!parsed.success) return null;
   const record = parsed.data;
   return {
     uri,
-    cid: cid ?? "",
     rkey: rkeyOfUri(uri),
     boxUri: record.box,
     body: record.body,
@@ -81,13 +79,13 @@ function toKoe(value: unknown, uri: string, cid: string | undefined): Question |
   };
 }
 
-function toAnswer(value: unknown, uri: string, cid: string): { koeUri: string; answer: Answer } | null {
+function toAnswer(value: unknown, uri: string): { koeUri: string; answer: Answer } | null {
   const parsed = answerRecordSchema.safeParse(value);
   if (!parsed.success) return null;
   const record = parsed.data;
   return {
     koeUri: record.koe,
-    answer: { uri, cid, rkey: rkeyOfUri(uri), body: record.body, createdAt: record.createdAt },
+    answer: { uri, rkey: rkeyOfUri(uri), body: record.body, createdAt: record.createdAt },
   };
 }
 
@@ -109,14 +107,14 @@ async function readRepo<T>(did: string, missing: T, read: (agent: AtpAgent) => P
 export async function getBoxRecord(did: string, rkey: string): Promise<QuestionBox | null> {
   return readRepo(did, null, async (agent) => {
     const res = await agent.com.atproto.repo.getRecord({ repo: did, collection: NSID.BOX, rkey });
-    return toBox(res.data.value, res.data.uri, res.data.cid, did);
+    return toBox(res.data.value, res.data.uri, did);
   });
 }
 
 export async function listBoxes(did: string): Promise<QuestionBox[]> {
   return readRepo(did, [], async (agent) => {
     const records = await listAllRecords(agent, did, NSID.BOX);
-    return records.flatMap((r) => toBox(r.value, r.uri, r.cid, did) ?? []);
+    return records.flatMap((r) => toBox(r.value, r.uri, did) ?? []);
   });
 }
 
@@ -133,14 +131,14 @@ export async function isSlugTaken(did: string, slug: string, exceptRkey?: string
 export async function getKoeRecord(did: string, rkey: string): Promise<Question | null> {
   return readRepo(did, null, async (agent) => {
     const res = await agent.com.atproto.repo.getRecord({ repo: did, collection: NSID.KOE, rkey });
-    return toKoe(res.data.value, res.data.uri, res.data.cid);
+    return toKoe(res.data.value, res.data.uri);
   });
 }
 
 export async function listQuestions(did: string, freshAfter = 0): Promise<Question[]> {
   return readRepo(did, [], async (agent) => {
     const records = await listAllRecords(agent, did, NSID.KOE, freshAfter);
-    return records.flatMap((r) => toKoe(r.value, r.uri, r.cid) ?? []);
+    return records.flatMap((r) => toKoe(r.value, r.uri) ?? []);
   });
 }
 
@@ -149,7 +147,7 @@ export async function getAnswersByOwner(ownerDid: string): Promise<Map<string, A
     const records = await listAllRecords(agent, ownerDid, NSID.ANSWER);
     const map = new Map<string, Answer[]>();
     for (const r of records) {
-      const found = toAnswer(r.value, r.uri, r.cid);
+      const found = toAnswer(r.value, r.uri);
       if (!found) continue;
       const list = map.get(found.koeUri) ?? [];
       list.push(found.answer);

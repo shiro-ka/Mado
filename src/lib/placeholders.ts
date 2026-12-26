@@ -5,7 +5,6 @@ const createdAt = new Date(0).toISOString();
 export function placeholderQuestions(n: number): InboxItem[] {
   return Array.from({ length: n }, (_, i) => ({
     uri: "",
-    cid: "",
     rkey: `loading-${i}`,
     boxUri: "",
     body: "読み込み中の声",
@@ -37,7 +36,6 @@ export function placeholderSent(n: number): SentItem[] {
 export function placeholderBoxes(n: number): QuestionBox[] {
   return Array.from({ length: n }, (_, i) => ({
     uri: "",
-    cid: "",
     rkey: `loading-${i}`,
     slug: "",
     title: "読み込み中の窓",

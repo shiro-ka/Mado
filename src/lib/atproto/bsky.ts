@@ -104,34 +104,30 @@ export async function createBskyPost(params: {
   sessionFetch: SessionFetch;
   ownerDid: string;
   text: string;
-  pageUrl?: string;
-  ownerName?: string;
+  pageUrl: string;
+  ownerName: string;
 }): Promise<{ uri: string; cid: string } | null> {
   const { sessionFetch, ownerDid, text, pageUrl, ownerName } = params;
 
   const facets = await linkFacets(text);
-  const record: Record<string, unknown> = {
+  const page = new URL(pageUrl);
+  const thumb = await uploadThumb(sessionFetch, page.origin + ogImagePath(page.pathname));
+  const record = {
     $type: "app.bsky.feed.post",
     text,
     ...(facets.length ? { facets } : {}),
     createdAt: new Date().toISOString(),
     langs: ["ja"],
-  };
-
-  if (pageUrl) {
-    const page = new URL(pageUrl);
-    const ogImageUrl = page.origin + ogImagePath(page.pathname);
-    const thumb = await uploadThumb(sessionFetch, ogImageUrl);
-    record.embed = {
+    embed: {
       $type: "app.bsky.embed.external",
       external: {
         uri: pageUrl,
-        title: ownerName ? `${ownerName}への声` : "Mado",
+        title: `${ownerName}への声`,
         description: CATCHPHRASE,
         ...(thumb ? { thumb } : {}),
       },
-    };
-  }
+    },
+  };
 
   try {
     return await createRecord(sessionFetch, ownerDid, "app.bsky.feed.post", record);

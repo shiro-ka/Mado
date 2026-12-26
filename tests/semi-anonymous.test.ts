@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CloudflareStore } from "$lib/store.server.js";
-import { d1, kv } from "./fakes.js";
+import { d1, deliver, kv } from "./fakes.js";
 import { load } from "../src/routes/(shell)/[handle]/[slug]/[rkey]/+page.server.js";
 
 const OWNER = "did:plc:ownerownerownerownerowne";
@@ -53,7 +53,7 @@ async function setup(withKoe: boolean) {
   if (withKoe) records.set(`blue.mado.koe/${KOE_RKEY}`, { $type: "blue.mado.koe", box: `at://${OWNER}/blue.mado.box/${BOX_RKEY}`, body: "こんにちは", createdAt: now });
   const env = { DB: d1(), OAUTH_SESSION: kv(), OAUTH_STATE: kv(), MADO_SESSION: kv() } as unknown as App.Platform["env"];
   const store = new CloudflareStore(env);
-  await store.recordDelivery({ ownerDid: OWNER, koeRkey: KOE_RKEY, boxRkey: BOX_RKEY, senderDid: SENDER, body: "こんにちは" });
+  await deliver(store, { ownerDid: OWNER, koeRkey: KOE_RKEY, boxRkey: BOX_RKEY, senderDid: SENDER, body: "こんにちは" });
   return (viewer: string | null) =>
     load({
       params: { handle: OWNER, slug: "main", rkey: KOE_RKEY },

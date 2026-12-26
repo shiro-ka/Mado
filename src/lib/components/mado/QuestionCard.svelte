@@ -155,7 +155,7 @@
     <div data-suisou-tray="bleed" data-suisou="bd-top p-2" class="reply">
       <AnswerForm
         koeUri={question.uri}
-        onSuccess={(_, answerBody) => onReplied?.(answerBody)}
+        onSuccess={(answerBody) => onReplied?.(answerBody)}
       />
     </div>
   {/if}

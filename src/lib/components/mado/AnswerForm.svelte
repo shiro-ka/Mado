@@ -8,7 +8,7 @@
 
   interface Props {
     koeUri: string;
-    onSuccess?: (answerUri: string, answerBody: string) => void;
+    onSuccess?: (answerBody: string) => void;
   }
 
   let { koeUri, onSuccess }: Props = $props();
@@ -44,7 +44,7 @@
     crosspostFailed = crosspost && data.crossposted === false;
     crosspostLink = data.crosspostUri ? bskyPostUrl(data.crosspostUri) : null;
     rememberCrosspost(crosspost);
-    onSuccess?.(data.uri, body);
+    onSuccess?.(body);
   }
 
   function reset() {

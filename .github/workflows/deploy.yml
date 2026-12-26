@@ -17,9 +17,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # ★存在しない色クラスの検査。書いても黙って何も起きないので目では拾えない
-      #   （bg-primary-light が7箇所で空振りしていた）
-
       - run: npm run build
 
       # ---- D1 マイグレーション ----

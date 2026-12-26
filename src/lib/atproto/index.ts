@@ -1,4 +1,4 @@
-export { invalidateRecords, getProfile, getProfiles, resolveHandle, deleteRecord } from "./client.js";
+export { invalidateRecords, getProfile, getProfiles, resolveHandle } from "./client.js";
 export {
   NSID,
   getBoxRecord,

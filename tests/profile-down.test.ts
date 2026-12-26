@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CloudflareStore } from "$lib/store.server.js";
-import { d1, kv } from "./fakes.js";
+import { d1, deliver, kv } from "./fakes.js";
 
 const OWNER = "did:plc:ownerdownownerdownownerd";
 const SENDER = "did:plc:senderdownsenderdownsend";
@@ -38,7 +38,7 @@ beforeEach(() => void (down = () => true));
 async function open(page: string, viewer: string) {
   const env = { DB: d1(), OAUTH_SESSION: kv(), OAUTH_STATE: kv(), MADO_SESSION: kv(), MADO_OFFICIAL_HANDLE: "official.test" } as unknown as App.Platform["env"];
   const store = new CloudflareStore(env);
-  await store.recordDelivery({ ownerDid: OWNER, koeRkey: "k1", boxRkey: "b1", senderDid: SENDER, body: "声" });
+  await deliver(store, { ownerDid: OWNER, koeRkey: "k1", boxRkey: "b1", senderDid: SENDER, body: "声" });
   const loads = {
     box: () => import("../src/routes/(shell)/[handle]/[slug]/+page.server.js"),
     koe: () => import("../src/routes/(shell)/[handle]/[slug]/[rkey]/+page.server.js"),

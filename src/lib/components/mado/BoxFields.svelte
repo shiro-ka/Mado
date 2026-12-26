@@ -50,7 +50,6 @@
   label="窓の説明"
   bind:value={description}
   maxGraphemes={BOX_DESCRIPTION_MAX_GRAPHEMES}
-  showCount
   rows={4}
   {disabled}
   error={fitsLimit(description, BOX_DESCRIPTION_MAX_GRAPHEMES, BOX_DESCRIPTION_MAX_BYTES)
