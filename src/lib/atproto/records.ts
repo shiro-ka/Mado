@@ -213,7 +213,8 @@ export async function writeAnswer(params: {
       createdAt: new Date().toISOString(),
     };
     return await createAndInvalidate(sessionFetch, ownerDid, NSID.ANSWER, record);
-  } catch {
+  } catch (err) {
+    console.error("[records] writing the answer failed", err);
     return null;
   }
 }
@@ -239,7 +240,8 @@ export async function createBoxRecord(params: {
     const res = await createAndInvalidate(sessionFetch, did, NSID.BOX, record);
     const rkey = rkeyOfUri(res.uri);
     return { ...res, rkey };
-  } catch {
+  } catch (err) {
+    console.error("[records] creating the box failed", err);
     return null;
   }
 }
@@ -273,7 +275,8 @@ export async function updateBoxRecord(params: {
     });
     await invalidateRecords(did, NSID.BOX);
     return true;
-  } catch {
+  } catch (err) {
+    console.error("[records] updating the box failed", err);
     return false;
   }
 }

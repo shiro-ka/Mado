@@ -35,7 +35,8 @@ export async function writeFollow(params: {
       createdAt: new Date().toISOString(),
     };
     return await createRecord(sessionFetch, did, "app.bsky.graph.follow", record);
-  } catch {
+  } catch (err) {
+    console.error("[bsky] writing the follow failed", err);
     return null;
   }
 }
@@ -46,17 +47,18 @@ async function uploadThumb(
 ): Promise<unknown | null> {
   try {
     const imgRes = await fetch(imageUrl);
-    if (!imgRes.ok) return null;
+    if (!imgRes.ok) throw new Error(`the card image answered ${imgRes.status}`);
     const data = await imgRes.arrayBuffer();
     const uploadRes = await sessionFetch("/xrpc/com.atproto.repo.uploadBlob", {
       method: "POST",
       headers: { "Content-Type": "image/png" },
       body: data,
     });
-    if (!uploadRes.ok) return null;
+    if (!uploadRes.ok) throw new Error(`uploadBlob answered ${uploadRes.status}: ${await uploadRes.text()}`);
     const json = (await uploadRes.json()) as { blob: unknown };
     return json.blob;
-  } catch {
+  } catch (err) {
+    console.error("[bsky] uploading the card image failed", err);
     return null;
   }
 }
@@ -133,7 +135,8 @@ export async function createBskyPost(params: {
 
   try {
     return await createRecord(sessionFetch, ownerDid, "app.bsky.feed.post", record);
-  } catch {
+  } catch (err) {
+    console.error("[bsky] writing the post failed", err);
     return null;
   }
 }
