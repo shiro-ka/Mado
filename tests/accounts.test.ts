@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Cookies } from "@sveltejs/kit";
-import { createSession, getSessionEntry, signOut } from "$lib/auth.server.js";
+import { createSession, getSessionEntry, signOut, switchAccount } from "$lib/auth.server.js";
 import { CloudflareStore } from "$lib/store.server.js";
 import { d1, kv } from "./fakes.js";
 import { POST as logout } from "../src/routes/api/auth/logout/+server.js";
+import { POST as switchTo } from "../src/routes/api/auth/switch/+server.js";
 
 function jar(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
@@ -169,5 +170,46 @@ describe("別のタブでアカウントを切り替えたあとのログアウ�
     await logout({ request, cookies: browser.cookies, platform: { env }, locals: { store } } as never);
     expect(await who()).toBe(B);
     expect(browser.all().mado_accounts.split(".")).toHaveLength(1);
+  });
+});
+
+describe("使えないアカウント(鍵だけ無くなったもの)があるとき", () => {
+  async function withDeadB(...dids: string[]) {
+    const all = await setup(...dids);
+    await all.store.delOAuthSession(all.store.oauthSessionKey(`device-${B}`, B));
+    return all;
+  }
+
+  it("対照: B が使えれば、切り替えると B になる", async () => {
+    const { env, store, browser, who } = await setup(B, A);
+    expect(await switchAccount(browser.cookies, env, store, B)).toBe(true);
+    expect(await who()).toBe(B);
+  });
+
+  it("メニューで B を選んでも、使っていた A のまま残る", async () => {
+    const { env, store, browser, who } = await withDeadB(B, A);
+    await switchAccount(browser.cookies, env, store, B);
+    expect(await who()).toBe(A);
+  });
+
+  it("A でログアウトすると、使える C に移る", async () => {
+    const { env, store, browser, who } = await withDeadB(C, B, A);
+    await signOut(browser.cookies, env, store);
+    expect(await who()).toBe(C);
+  });
+
+  it("A でログアウトして使えるものが残らなければ、未ログインになる", async () => {
+    const { env, store, browser, who } = await withDeadB(B, A);
+    expect(await signOut(browser.cookies, env, store)).toBe(false);
+    expect(await who()).toBeUndefined();
+  });
+
+  it("B を選べなかったことが、受信トレイに伝わる", async () => {
+    const { env, store, browser } = await withDeadB(B, A);
+    const request = (did: string) => new Request("https://mado.test/api/auth/switch", { method: "POST", body: new URLSearchParams({ did }) });
+    const press = async (did: string) =>
+      (await switchTo({ request: request(did), cookies: browser.cookies, platform: { env }, locals: { store } } as never)).headers.get("location");
+    expect(await press(B)).toBe(`https://mado.test/receive?relogin=${encodeURIComponent(B)}`);
+    expect(await press(A)).toBe("https://mado.test/receive");
   });
 });

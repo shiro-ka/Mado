@@ -50,16 +50,26 @@ export async function getSessionEntry(
     if (!ended) return undefined;
   }
 
-  const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
+  const next = await moveToUsableAccount(cookies, env, store, sessionId);
+  if (!next) cookies.delete(SESSION_COOKIE, { path: "/" });
+  return next;
+}
+
+async function moveToUsableAccount(
+  cookies: Cookies,
+  env: App.Platform["env"],
+  store: CloudflareStore,
+  leaving: string | undefined
+): Promise<SessionEntry | undefined> {
+  const rest = readAccounts(cookies).filter((e) => e.id !== leaving);
   for (const { id } of rest) {
-    const other = await store.getSessionEntry(id);
-    if (other && (await isSignedIn(store, other))) {
+    const entry = await store.getSessionEntry(id);
+    if (entry && (await isSignedIn(store, entry))) {
       setSessionCookie(cookies, env, id);
       writeAccounts(cookies, env, rest);
-      return other;
+      return entry;
     }
   }
-  cookies.delete(SESSION_COOKIE, { path: "/" });
   return undefined;
 }
 
@@ -192,8 +202,8 @@ export async function switchAccount(
   did: string
 ): Promise<boolean> {
   for (const id of knownAccountIds(cookies)) {
-    const session = await store.getSession(id);
-    if (session?.did === did) {
+    const entry = await store.getSessionEntry(id);
+    if (entry?.session.did === did && (await isSignedIn(store, entry))) {
       setSessionCookie(cookies, env, id);
       return true;
     }
@@ -313,15 +323,7 @@ async function leaveSession(
   env: App.Platform["env"],
   store: CloudflareStore
 ): Promise<boolean> {
-  const sessionId = activeSessionId(cookies);
-  const rest = readAccounts(cookies).filter((e) => e.id !== sessionId);
-  for (const entry of rest) {
-    if (await store.getSession(entry.id)) {
-      setSessionCookie(cookies, env, entry.id);
-      writeAccounts(cookies, env, rest);
-      return true;
-    }
-  }
+  if (await moveToUsableAccount(cookies, env, store, activeSessionId(cookies))) return true;
   cookies.delete(SESSION_COOKIE, { path: "/" });
   writeAccounts(cookies, env, []);
   return false;
