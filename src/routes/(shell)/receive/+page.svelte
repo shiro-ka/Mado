@@ -21,6 +21,10 @@
     <RefreshButton />
   </div>
 
+  {#if page.url.searchParams.has("login_error")}
+    <ErrorNotice>ログインできませんでした。もう一度お試しください。</ErrorNotice>
+  {/if}
+
   {#if relogin}
     <ErrorNotice>@{relogin.handle} はログインが切れています。「アカウントを追加」からログインし直してください。</ErrorNotice>
   {/if}

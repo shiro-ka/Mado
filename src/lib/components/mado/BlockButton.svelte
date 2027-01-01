@@ -60,7 +60,7 @@
     </span>
     <Button variant="ghost" loading={phase === "unblocking"} onclick={unblock}>解除</Button>
     {#if phase === "unblock-error"}
-      <span data-suisou-layout="row gap-1" data-suisou-text="fs-12" data-suisou="error">
+      <span role="alert" data-suisou-layout="row gap-1" data-suisou-text="fs-12" data-suisou="error">
         <AlertCircle data-suisou-text="fs-16" />
         {errorText}
       </span>
@@ -84,7 +84,7 @@
       <Button variant="ghost" onclick={() => (phase = "idle")}>キャンセル</Button>
     {/if}
     {#if phase === "block-error"}
-      <span data-suisou-layout="row gap-1" data-suisou-text="fs-12" data-suisou="error">
+      <span role="alert" data-suisou-layout="row gap-1" data-suisou-text="fs-12" data-suisou="error">
         <AlertCircle data-suisou-text="fs-16" />
         {errorText}
       </span>

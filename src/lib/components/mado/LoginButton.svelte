@@ -21,10 +21,13 @@
 
   const uid = $props.id();
   const dialogId = `login-${uid}`;
-  const next = $derived(
-    safeNext(page.url.searchParams.get("next")) ??
-      (page.url.pathname === "/" ? undefined : `${page.url.pathname}${page.url.search}`),
-  );
+  const next = $derived.by(() => {
+    const query = new URLSearchParams(page.url.search);
+    const given = safeNext(query.get("next"));
+    if (given || page.url.pathname === "/") return given;
+    for (const notice of ["login_error", "relogin"]) query.delete(notice);
+    return `${page.url.pathname}${query.size ? `?${query}` : ""}`;
+  });
 
   let handle = $state("");
   let busy = $state<"bsky" | "handle" | null>(null);
