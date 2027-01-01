@@ -73,7 +73,7 @@
   const busy = $derived(formState === "submitting" || formState === "deleting");
   const ready = $derived(boxFieldsReady(fields));
 
-  const publicUrl = $derived(data.origin + boxPath(data.cleanHandle, data.box.slug));
+  const publicUrl = $derived(data.origin + boxPath(data.publicHandle, data.box.slug));
   const publicUrlDisplay = $derived(publicUrl.replace(/^https?:\/\//, ""));
   let copied = $state(false);
   let copyFailed = $state(false);
@@ -119,7 +119,7 @@
         bind:title={fields.title}
         bind:description={fields.description}
         bind:slug={fields.slug}
-        cleanHandle={data.cleanHandle}
+        cleanHandle={data.publicHandle}
         slugFallback={data.box.slug}
         slugHelper="変更すると以前のURLは開けなくなります。"
         disabled={busy}
